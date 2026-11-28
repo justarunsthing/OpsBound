@@ -24,7 +24,13 @@ The Postgres password is for local development only. Do not reuse it anywhere el
 
 Compose creates the five topics `retail.pos.v1`, `retail.inventory.v1`, `ops.exceptions.v1`, `ops.agent.commands.v1`, and `ops.dlq.v1`. Envelope samples are in `contracts/events/`. See `docs/architecture.md` for producers, consumers, partition keys, and which projects reference each other.
 
-`OpsBound.Projector` starts and idles. It does not consume yet.
+`OpsBound.Projector` consumes `retail.pos.v1` and `retail.inventory.v1` in group `opsbound-inventory`. A sale decreases stock and a return or receipt increases it. The same event id is applied once. When quantity crosses below `Projector:LowStockThreshold` (default 10), it writes an `Exceptions` row and publishes `ops.exceptions.v1`. A message that still fails after `Projector:MaxAttempts` (default 5) is published to `ops.dlq.v1` and logged.
+
+```powershell
+dotnet run --project src/OpsBound.Projector
+```
+
+Start this after Compose is up. The Projector applies migrations on startup, then reads the backlog. Stock appears in `ProjectedStock`. Low-stock rows appear in `Exceptions`.
 
 ## Publisher
 

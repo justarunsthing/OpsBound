@@ -24,6 +24,7 @@
     <ProjectReference Include="..\..\src\OpsBound.Contracts\OpsBound.Contracts.csproj" />
     <ProjectReference Include="..\..\src\OpsBound.MockBc\OpsBound.MockBc.csproj" />
     <ProjectReference Include="..\..\src\OpsBound.Publisher\OpsBound.Publisher.csproj" />
+    <ProjectReference Include="..\..\src\OpsBound.Projector\OpsBound.Projector.csproj" />
   </ItemGroup>
 
 </Project>

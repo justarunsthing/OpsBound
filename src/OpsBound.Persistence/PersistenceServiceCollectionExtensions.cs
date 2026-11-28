@@ -21,4 +21,11 @@ public static class PersistenceServiceCollectionExtensions
 
         return services;
     }
+
+    public static async Task MigrateAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        var db = services.GetRequiredService<OpsBoundDbContext>();
+
+        await db.Database.MigrateAsync(cancellationToken);
+    }
 }

@@ -58,11 +58,11 @@ flowchart LR
 | Agent | Library | Marker for the later tool loop. It references Contracts. |
 | Rag | Library | Marker for later chunking and retrieval. It does not reference Persistence yet. |
 | Gateway | Web host | Migrates the database on startup and serves `/health`. Chat, tools, and approvals come later. |
-| Projector | Worker | Registers the database context and reads `Kafka:BootstrapServers`, `Kafka:SecurityProtocol`, and `Kafka:GroupId`. Its worker stays idle until consumption is added. It does not migrate. |
+| Projector | Worker | Consumes POS and inventory events in group `opsbound-inventory`, updates `ProjectedStock` once per event id, and publishes low stock to `ops.exceptions.v1`. Poison messages go to `ops.dlq.v1` after 5 attempts. |
 | Publisher | Worker | Writes `seed`, `burst-pos`, and `adjust-stock` to `retail.pos.v1` and `retail.inventory.v1`. With no command it stays idle. |
 | MockBc | Web host | In-memory Business Central-shaped API for company `opsbound`. No database. |
 | Web | Blazor host | Interactive Server shell. It does not call Gateway yet. |
-| Tests | Test project | Contract tests, MockBc endpoint tests, and Publisher message tests. |
+| Tests | Test project | Contract tests, MockBc endpoint tests, Publisher message tests, and stock projection tests. |
 
 ## Topics
 
@@ -74,4 +74,4 @@ flowchart LR
 | `ops.agent.commands.v1` | Gateway after approval | Optional mock BC writer | `commandId` |
 | `ops.dlq.v1` | Consumers on poison messages | Ops tooling | original key |
 
-Records use a CloudEvents-style envelope: `id`, `type`, `source`, `time`, `data`. Samples and a JSON schema live in `contracts/events/`. Publisher and Projector bind one `Kafka` section. Locally that is `BootstrapServers` `localhost:19092` and `SecurityProtocol` `Plaintext`. A hosted Event Hubs endpoint uses the same keys with `SaslSsl`; `SaslPassword` stays outside the repo. The inventory consumer group name is `opsbound-inventory`. Idempotent consumption is a later phase. Embeddings are a `vector(1536)` column on `Chunks`, not a separate table.
+Records use a CloudEvents-style envelope: `id`, `type`, `source`, `time`, `data`. Samples and a JSON schema live in `contracts/events/`. Publisher and Projector bind one `Kafka` section. Locally that is `BootstrapServers` `localhost:19092` and `SecurityProtocol` `Plaintext`. A hosted Event Hubs endpoint uses the same keys with `SaslSsl`; `SaslPassword` stays outside the repo. The Projector consumes in group `opsbound-inventory` and skips an event id already stored in `ProcessedEvents`. Low stock is published when on-hand quantity crosses below 10. Embeddings are a `vector(1536)` column on `Chunks`, not a separate table.
