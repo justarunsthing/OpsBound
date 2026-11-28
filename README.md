@@ -30,7 +30,7 @@ Compose creates the five topics `retail.pos.v1`, `retail.inventory.v1`, `ops.exc
 dotnet run --project src/OpsBound.Projector
 ```
 
-Start this after Compose is up. The Projector applies migrations on startup, then reads the backlog. Stock appears in `ProjectedStock`. Low-stock rows appear in `Exceptions`.
+Start this after Compose is up. The Projector applies migrations on startup, then reads the backlog. Stock appears in `ProjectedStock`. Low-stock rows appear in `Exceptions`. The duplicate-event and dead-letter rules are described in [docs/projection-rules.md](docs/projection-rules.md).
 
 ## Publisher
 

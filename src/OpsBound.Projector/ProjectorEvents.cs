@@ -11,13 +11,21 @@ public sealed class ProjectorEvents(KafkaOptions options, TimeProvider time) : I
 
     private readonly IProducer<string, string> _producer = new ProducerBuilder<string, string>(ToProducerConfig(options)).Build();
 
-    public IConsumer<string, string> CreateConsumer()
+    public Task PublishRawAsync(string topic, string key, string json, CancellationToken cancellationToken)
+    {
+        return _producer.ProduceAsync(
+            topic,
+            new Message<string, string> { Key = key, Value = json },
+            cancellationToken);
+    }
+
+    public IConsumer<string, string> CreateConsumer(string groupId)
     {
         var config = new ConsumerConfig
         {
             BootstrapServers = options.BootstrapServers,
             SecurityProtocol = Enum.Parse<SecurityProtocol>(options.SecurityProtocol),
-            GroupId = options.GroupId,
+            GroupId = groupId,
             ClientId = "opsbound-projector",
             AutoOffsetReset = AutoOffsetReset.Earliest,
             EnableAutoCommit = false,
