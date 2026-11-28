@@ -59,10 +59,10 @@ flowchart LR
 | Rag | Library | Marker for later chunking and retrieval. It does not reference Persistence yet. |
 | Gateway | Web host | Migrates the database on startup and serves `/health`. Chat, tools, and approvals come later. |
 | Projector | Worker | Registers the database context and reads `Kafka:BootstrapServers`, `Kafka:SecurityProtocol`, and `Kafka:GroupId`. Its worker stays idle until consumption is added. It does not migrate. |
-| Publisher | Worker | Reads the same `Kafka` section. Idle until it produces POS and inventory events. |
+| Publisher | Worker | Writes `seed`, `burst-pos`, and `adjust-stock` to `retail.pos.v1` and `retail.inventory.v1`. With no command it stays idle. |
 | MockBc | Web host | In-memory Business Central-shaped API for company `opsbound`. No database. |
 | Web | Blazor host | Interactive Server shell. It does not call Gateway yet. |
-| Tests | Test project | Contract tests and MockBc endpoint tests. |
+| Tests | Test project | Contract tests, MockBc endpoint tests, and Publisher message tests. |
 
 ## Topics
 

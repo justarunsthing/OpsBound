@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Confluent.Kafka" />
     <ProjectReference Include="..\OpsBound.Contracts\OpsBound.Contracts.csproj" />
   </ItemGroup>
 </Project>

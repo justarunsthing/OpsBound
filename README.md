@@ -24,7 +24,19 @@ The Postgres password is for local development only. Do not reuse it anywhere el
 
 Compose creates the five topics `retail.pos.v1`, `retail.inventory.v1`, `ops.exceptions.v1`, `ops.agent.commands.v1`, and `ops.dlq.v1`. Envelope samples are in `contracts/events/`. See `docs/architecture.md` for producers, consumers, partition keys, and which projects reference each other.
 
-`OpsBound.Publisher` and `OpsBound.Projector` start and idle. They do not produce or consume yet.
+`OpsBound.Projector` starts and idles. It does not consume yet.
+
+## Publisher
+
+With Compose up, `OpsBound.Publisher` writes envelopes to Redpanda. A sale uses the key `storeId:sku` on `retail.pos.v1`. A stock change uses the key `sku` on `retail.inventory.v1`. With no command, the process stays idle.
+
+```powershell
+dotnet run --project src/OpsBound.Publisher -- seed
+dotnet run --project src/OpsBound.Publisher -- burst-pos --sku SKU-100 --qty 2
+dotnet run --project src/OpsBound.Publisher -- adjust-stock --sku SKU-100 --qty 20
+```
+
+`seed` publishes a receipt of 24 for `SKU-100`, a receipt of 80 for `SKU-200`, and sale `SO-1001` for 2 of `SKU-100`, all at `STORE-01`. `burst-pos` accepts `--count` (default 1) and `--store`. `adjust-stock` accepts `--store` and `--reason` (default `adjust`); `--qty` is the stock delta and may be negative. Records show up in Redpanda Console. Stock tables do not change until the Projector consumes them.
 
 Stop the stack with `docker compose -f deploy/docker-compose.yml down`. Add `-v` to drop the local volumes.
 
