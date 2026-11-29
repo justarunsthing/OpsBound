@@ -77,12 +77,19 @@ dotnet run --project src/OpsBound.Gateway
 
 Gateway and Projector share that User Secrets id, so one `secrets.json` covers both. Gateway health: http://localhost:5092/health. Diagrams are in `docs/diagrams/`.
 
-An embedding key is optional. With no Azure OpenAI settings, a chunk is embedded locally from its words. To use `text-embedding-3-small` instead, set these in the same User Secrets. The key is not written into the repo. Search does not call either embedder yet.
+An embedding key is optional. With no Azure OpenAI settings, a chunk is embedded locally from its words. To use `text-embedding-3-small` instead, set these in the same User Secrets. The key is not written into the repo.
 
 ```powershell
 dotnet user-secrets set "AzureOpenAI:Endpoint" "https://YOUR-RESOURCE.openai.azure.com/" --project src/OpsBound.Gateway
 dotnet user-secrets set "AzureOpenAI:ApiKey" "<key>" --project src/OpsBound.Gateway
 dotnet user-secrets set "AzureOpenAI:Deployment" "text-embedding-3-small" --project src/OpsBound.Gateway
+```
+
+With Gateway running in Development, ingest the policies and search them. Postgres must be up. The same file ingested again replaces its chunks instead of adding a second copy.
+
+```powershell
+Invoke-RestMethod -Method Post http://localhost:5092/dev/policies/ingest
+Invoke-RestMethod "http://localhost:5092/dev/policies/search?q=which customer is on credit hold"
 ```
 
 To browse the tables, register a second server in pgAdmin. Leave any existing PostgreSQL server on port 5432. The OpsBound server is host `localhost`, port `5433`, database `opsbound`, username `opsbound`, password `opsbound`. The tables are under `opsbound` → Schemas → `public`.

@@ -26,7 +26,7 @@ Diagrams: [Postgres store](diagrams/persistence-erd.md), [mock Business Central]
 
 ## Project references
 
-A class library compiles to a DLL. Gateway, MockBc, Web, Publisher, and Projector are the hosts you can start with `dotnet run`. An arrow below is a compile-time project reference. Web and Rag have none. MockBc references Contracts for the UTC clock and the British date format. Tests reference Contracts, MockBc, and Rag.
+A class library compiles to a DLL. Gateway, MockBc, Web, Publisher, and Projector are the hosts you can start with `dotnet run`. An arrow below is a compile-time project reference. Web has none. Rag references Contracts and Persistence. MockBc references Contracts for the UTC clock and the British date format. Tests reference Contracts, MockBc, and Rag.
 
 ```mermaid
 flowchart LR
@@ -50,6 +50,9 @@ flowchart LR
   Publisher --> Contracts
   Agent --> Contracts
   MockBc --> Contracts
+  Rag --> Contracts
+  Rag --> Persistence
+  Gateway --> Rag
   Tests --> Contracts
   Tests --> MockBc
   Tests --> Rag
@@ -60,8 +63,8 @@ flowchart LR
 | Contracts | Library | Shared topic names, the event envelope, `KafkaOptions`, and the British date format. Timestamps are UTC. Publisher and Projector bind the same `Kafka` section. |
 | Persistence | Library | EF Core model, the `InitialCreate` migration, and `AddOpsBoundPersistence`. Gateway and Projector both open this database. |
 | Agent | Library | Marker for the later tool loop. It references Contracts. |
-| Rag | Library | Splits a policy on its headings, then turns each chunk into 1536 numbers. Without an Azure OpenAI key it uses a deterministic mock. It does not store or search yet. |
-| Gateway | Web host | Migrates the database on startup and serves `/health`. Chat, tools, and approvals come later. |
+| Rag | Library | Splits a policy on its headings, turns each chunk into 1536 numbers, and stores the chunk and vector. Search returns the nearest file name and snippet. |
+| Gateway | Web host | Migrates the database on startup and serves `/health`. In Development it also ingests policies at `POST /dev/policies/ingest` and searches them at `GET /dev/policies/search`. Chat, tools, and approvals come later. |
 | Projector | Worker | Consumes POS and inventory events in group `opsbound-inventory`, updates `ProjectedStock` once per event id, and publishes low stock to `ops.exceptions.v1`. Poison messages go to `ops.dlq.v1` after 5 attempts. |
 | Publisher | Worker | Writes `seed`, `burst-pos`, and `adjust-stock` to `retail.pos.v1` and `retail.inventory.v1`. With no command it stays idle. |
 | MockBc | Web host | In-memory Business Central-shaped API for company `opsbound`. No database. An invoice is overdue on the UTC date. |
@@ -84,4 +87,4 @@ Records use a CloudEvents-style envelope: `id`, `type`, `source`, `time`, `data`
 
 ## Documents
 
-`Documents` and `Chunks` are already in the database. A chunk belongs to one document. `Chunk.Embedding` is `vector(1536)`, the size of `text-embedding-3-small`. There is no separate embeddings table. Both tables are empty. The synthetic policies are `docs/policies/collections.md`, `reorder.md`, `returns.md`, and `credit-hold.md`. `OpsBound.Rag` splits each file where a heading starts. The heading and the paragraphs under it are one chunk, numbered from 0. Each chunk can be turned into 1536 numbers. The mock embedder does that from the words in the text, so the same text always gives the same vector and no network call is made. An Azure OpenAI deployment of `text-embedding-3-small` is used when `AzureOpenAI:Endpoint` and `AzureOpenAI:ApiKey` are set. The key stays in User Secrets. Search comes later. Azure AI Search is not part of this build.
+`Documents` and `Chunks` are already in the database. A chunk belongs to one document. `Chunk.Embedding` is `vector(1536)`, the size of `text-embedding-3-small`. There is no separate embeddings table. Both tables are empty. The synthetic policies are `docs/policies/collections.md`, `reorder.md`, `returns.md`, and `credit-hold.md`. `OpsBound.Rag` splits each file where a heading starts. The heading and the paragraphs under it are one chunk, numbered from 0. Each chunk is turned into 1536 numbers and stored on `Chunks.Embedding`. Running ingest again for the same file name replaces that file’s chunks. Search embeds the question with the same embedder and returns the nearest chunks, default 3, each with the file name and the chunk text. The mock embedder is used when `AzureOpenAI:Endpoint` or `AzureOpenAI:ApiKey` is blank. Azure AI Search is not part of this build.

@@ -1,12 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using OpsBound.Contracts.Time;
 using OpsBound.Persistence;
+using OpsBound.Rag;
 
 BritishTime.ApplyCulture();
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpsBoundPersistence(builder.Configuration);
+builder.Services.AddOpsBoundRag(builder.Configuration);
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<OpsBoundDbContext>();
 
@@ -20,5 +22,30 @@ await using (var scope = app.Services.CreateAsyncScope())
 
 app.MapGet("/", () => Results.Ok(new { service = "OpsBound.Gateway" }));
 app.MapHealthChecks("/health");
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapPost("/dev/policies/ingest", async (PolicyIndex index, string? directory, CancellationToken cancellationToken) =>
+    {
+        var path = string.IsNullOrWhiteSpace(directory)
+            ? PolicyIndex.FindPoliciesDirectory(app.Environment.ContentRootPath)
+            : directory;
+        var files = await index.IngestDirectoryAsync(path, cancellationToken);
+        
+        return Results.Ok(new { directory = path, files });
+    });
+
+    app.MapGet("/dev/policies/search", async (PolicyIndex index, string? q, int? take, CancellationToken cancellationToken) =>
+    {
+        if (string.IsNullOrWhiteSpace(q))
+        {
+            return Results.BadRequest(new { error = "Query is required." });
+        }
+
+        var hits = await index.SearchAsync(q, take ?? PolicyIndex.DefaultTake, cancellationToken);
+        
+        return Results.Ok(hits);
+    });
+}
 
 app.Run();
