@@ -29,6 +29,7 @@ public static class MockBcEndpoints
         company.MapGet("/customers/{customerId}", (string customerId) =>
             {
                 var customer = MockBcSeed.Customers.FirstOrDefault(c => c.Id == customerId);
+
                 return customer is null ? Results.NotFound() : Results.Ok(customer);
             })
             .WithName("GetCustomer")
@@ -37,6 +38,7 @@ public static class MockBcEndpoints
         company.MapGet("/salesInvoices", (string? status, bool? overdue, TimeProvider time) =>
             {
                 IEnumerable<SalesInvoice> invoices = MockBcSeed.SalesInvoices;
+
                 if (!string.IsNullOrWhiteSpace(status))
                 {
                     invoices = invoices.Where(invoice =>
@@ -63,6 +65,7 @@ public static class MockBcEndpoints
         company.MapGet("/items/{itemNumber}", (string itemNumber) =>
             {
                 var item = MockBcSeed.Items.FirstOrDefault(i => i.Number == itemNumber);
+
                 return item is null ? Results.NotFound() : Results.Ok(item);
             })
             .WithName("GetItem")
@@ -76,6 +79,7 @@ public static class MockBcEndpoints
                 }
 
                 var rows = MockBcSeed.Inventory.Where(row => row.ItemNumber == itemNumber);
+
                 return Results.Ok(rows);
             })
             .WithName("GetItemInventory")
@@ -88,6 +92,7 @@ public static class MockBcEndpoints
         company.MapGet("/salesOrders/{orderNumber}", (string orderNumber) =>
             {
                 var order = MockBcSeed.SalesOrders.FirstOrDefault(o => o.Number == orderNumber);
+
                 return order is null ? Results.NotFound() : Results.Ok(order);
             })
             .WithName("GetSalesOrder")

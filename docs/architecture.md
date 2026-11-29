@@ -26,7 +26,7 @@ Diagrams: [Postgres store](diagrams/persistence-erd.md), [mock Business Central]
 
 ## Project references
 
-A class library compiles to a DLL. Gateway, MockBc, Web, Publisher, and Projector are the hosts you can start with `dotnet run`. An arrow below is a compile-time project reference. Web has none. Rag references Contracts and Persistence. MockBc references Contracts for the UTC clock and the British date format. Tests reference Contracts, MockBc, and Rag.
+A class library compiles to a DLL. Gateway, MockBc, Web, Publisher, and Projector are the hosts you can start with `dotnet run`. An arrow below is a compile-time project reference. Web has none. Rag references Contracts and Persistence. MockBc references Contracts for the UTC clock and the British date format. Tests reference Contracts, MockBc, Rag, and Agent.
 
 ```mermaid
 flowchart LR
@@ -49,6 +49,8 @@ flowchart LR
   Projector --> Persistence
   Publisher --> Contracts
   Agent --> Contracts
+  Agent --> Persistence
+  Agent --> Rag
   MockBc --> Contracts
   Rag --> Contracts
   Rag --> Persistence
@@ -56,13 +58,14 @@ flowchart LR
   Tests --> Contracts
   Tests --> MockBc
   Tests --> Rag
+  Tests --> Agent
 ```
 
 | Project | Kind | What it does today |
 | --- | --- | --- |
 | Contracts | Library | Shared topic names, the event envelope, `KafkaOptions`, and the British date format. Timestamps are UTC. Publisher and Projector bind the same `Kafka` section. |
 | Persistence | Library | EF Core model, the `InitialCreate` migration, and `AddOpsBoundPersistence`. Gateway and Projector both open this database. |
-| Agent | Library | Marker for the later tool loop. It references Contracts. |
+| Agent | Library | Allow-list of eight tools. The five read tools call Mock Business Central, projected stock, and policy search. A draft name is refused by the reader. Approvals are not written yet. |
 | Rag | Library | Splits a policy on its headings, turns each chunk into 1536 numbers, and stores the chunk and vector. Search returns the nearest file name and snippet. |
 | Gateway | Web host | Migrates the database on startup and serves `/health`. In Development it also ingests policies at `POST /dev/policies/ingest` and searches them at `GET /dev/policies/search`. Chat, tools, and approvals come later. |
 | Projector | Worker | Consumes POS and inventory events in group `opsbound-inventory`, updates `ProjectedStock` once per event id, and publishes low stock to `ops.exceptions.v1`. Poison messages go to `ops.dlq.v1` after 5 attempts. |
