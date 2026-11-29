@@ -80,4 +80,4 @@ Records use a CloudEvents-style envelope: `id`, `type`, `source`, `time`, `data`
 
 ## Documents
 
-`Documents` and `Chunks` are already in the database. A chunk belongs to one document. `Chunk.Embedding` is `vector(1536)`, the size of `text-embedding-3-small`. There is no separate embeddings table. Both tables are empty. `docs/policies/` does not exist yet, and `OpsBound.Rag` does not chunk, embed, or search. Azure AI Search is not part of this build.
+`Documents` and `Chunks` are already in the database. A chunk belongs to one document. `Chunk.Embedding` is `vector(1536)`, the size of `text-embedding-3-small`. There is no separate embeddings table. Both tables are empty. The synthetic policies are `docs/policies/collections.md`, `reorder.md`, `returns.md`, and `credit-hold.md`. `OpsBound.Rag` does not chunk, embed, or search yet. Azure AI Search is not part of this build.
