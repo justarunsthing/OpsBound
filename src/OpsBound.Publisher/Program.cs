@@ -1,6 +1,9 @@
 using Confluent.Kafka;
 using OpsBound.Contracts.Kafka;
+using OpsBound.Contracts.Time;
 using OpsBound.Publisher;
+
+BritishTime.ApplyCulture();
 
 var request = PublisherCommands.Parse(args);
 switch (request)

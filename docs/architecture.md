@@ -20,11 +20,13 @@ Local broker is Redpanda in Docker Compose. Hosted environments use Azure Event 
 
 Local ports: Kafka `localhost:19092`, Redpanda Console `http://localhost:8080`, Postgres `localhost:5433` (container port 5432).
 
+Written dates use the British form, such as 29 November 2026. A short date formats as `dd/MM/yyyy`. The shop day and the timestamps stored by the Publisher and Projector use `Europe/London`. In winter the offset is `+00:00`. In summer it is `+01:00`. An event envelope still carries an RFC3339 timestamp.
+
 Diagrams: [Postgres store](diagrams/persistence-erd.md), [mock Business Central](diagrams/mock-bc-erd.md), [stock projection](diagrams/stock-projection.md).
 
 ## Project references
 
-A class library compiles to a DLL. Gateway, MockBc, Web, Publisher, and Projector are the hosts you can start with `dotnet run`. An arrow below is a compile-time project reference. MockBc, Web, and Rag have none. Tests reference Contracts and MockBc.
+A class library compiles to a DLL. Gateway, MockBc, Web, Publisher, and Projector are the hosts you can start with `dotnet run`. An arrow below is a compile-time project reference. Web and Rag have none. MockBc references Contracts for the London clock. Tests reference Contracts and MockBc.
 
 ```mermaid
 flowchart LR
@@ -47,20 +49,21 @@ flowchart LR
   Projector --> Persistence
   Publisher --> Contracts
   Agent --> Contracts
+  MockBc --> Contracts
   Tests --> Contracts
   Tests --> MockBc
 ```
 
 | Project | Kind | What it does today |
 | --- | --- | --- |
-| Contracts | Library | Shared topic names, the event envelope, and `KafkaOptions`. Publisher and Projector bind the same `Kafka` section. |
+| Contracts | Library | Shared topic names, the event envelope, `KafkaOptions`, and the London clock. Publisher and Projector bind the same `Kafka` section. |
 | Persistence | Library | EF Core model, the `InitialCreate` migration, and `AddOpsBoundPersistence`. Gateway and Projector both open this database. |
 | Agent | Library | Marker for the later tool loop. It references Contracts. |
 | Rag | Library | Marker for later chunking and retrieval. It does not reference Persistence yet. |
 | Gateway | Web host | Migrates the database on startup and serves `/health`. Chat, tools, and approvals come later. |
 | Projector | Worker | Consumes POS and inventory events in group `opsbound-inventory`, updates `ProjectedStock` once per event id, and publishes low stock to `ops.exceptions.v1`. Poison messages go to `ops.dlq.v1` after 5 attempts. |
 | Publisher | Worker | Writes `seed`, `burst-pos`, and `adjust-stock` to `retail.pos.v1` and `retail.inventory.v1`. With no command it stays idle. |
-| MockBc | Web host | In-memory Business Central-shaped API for company `opsbound`. No database. |
+| MockBc | Web host | In-memory Business Central-shaped API for company `opsbound`. No database. An invoice is overdue on the London date. |
 | Web | Blazor host | Interactive Server shell. It does not call Gateway yet. |
 | Tests | Test project | Contract tests, MockBc endpoint tests, Publisher message tests, and stock projection tests. |
 

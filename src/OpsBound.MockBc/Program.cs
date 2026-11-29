@@ -1,5 +1,8 @@
+using OpsBound.Contracts.Time;
 using OpsBound.MockBc;
 using Scalar.AspNetCore;
+
+BritishTime.ApplyCulture();
 
 var builder = WebApplication.CreateBuilder(args);
 

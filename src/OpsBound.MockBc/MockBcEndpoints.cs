@@ -1,3 +1,5 @@
+using OpsBound.Contracts.Time;
+
 namespace OpsBound.MockBc;
 
 public static class MockBcEndpoints
@@ -43,7 +45,7 @@ public static class MockBcEndpoints
 
                 if (overdue == true)
                 {
-                    var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+                    var today = BritishTime.Today(time);
                     invoices = invoices.Where(invoice =>
                         invoice.Status.Equals("Open", StringComparison.OrdinalIgnoreCase)
                         && invoice.DueDate < today);

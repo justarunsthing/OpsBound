@@ -1,6 +1,9 @@
 using OpsBound.Contracts.Kafka;
+using OpsBound.Contracts.Time;
 using OpsBound.Persistence;
 using OpsBound.Projector;
+
+BritishTime.ApplyCulture();
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddSingleton(TimeProvider.System);

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using OpsBound.Contracts.Events;
+using OpsBound.Contracts.Time;
 using OpsBound.Persistence;
 
 namespace OpsBound.Projector;
@@ -21,7 +22,7 @@ public sealed class InventoryApplyService(
         var db = scope.ServiceProvider.GetRequiredService<OpsBoundDbContext>();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        var now = time.GetUtcNow();
+        var now = BritishTime.Now(time);
 
         db.ProcessedEvents.Add(new ProcessedEvent
         {

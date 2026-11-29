@@ -2,6 +2,7 @@ using System.Text.Json;
 using Confluent.Kafka;
 using OpsBound.Contracts.Events;
 using OpsBound.Contracts.Kafka;
+using OpsBound.Contracts.Time;
 
 namespace OpsBound.Projector;
 
@@ -56,7 +57,7 @@ public sealed class ProjectorEvents(KafkaOptions options, TimeProvider time) : I
             Id = notice.ExceptionId.ToString(),
             Type = EventTypes.LowStockDetected,
             Source = "opsbound://projector",
-            Time = time.GetUtcNow(),
+            Time = BritishTime.Now(time),
             Data = new LowStockDetectedData
             {
                 ExceptionId = notice.ExceptionId.ToString(),
@@ -83,7 +84,7 @@ public sealed class ProjectorEvents(KafkaOptions options, TimeProvider time) : I
             Id = Guid.NewGuid().ToString("n"),
             Type = EventTypes.DeadLetter,
             Source = "opsbound://projector",
-            Time = time.GetUtcNow(),
+            Time = BritishTime.Now(time),
             Data = new DeadLetterData
             {
                 OriginalTopic = originalTopic,

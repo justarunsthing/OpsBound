@@ -1,5 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using OpsBound.Contracts.Time;
 using OpsBound.Persistence;
+
+BritishTime.ApplyCulture();
 
 var builder = WebApplication.CreateBuilder(args);
 

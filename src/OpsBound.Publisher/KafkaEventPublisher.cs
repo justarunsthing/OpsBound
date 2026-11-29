@@ -1,5 +1,6 @@
 using Confluent.Kafka;
 using OpsBound.Contracts.Kafka;
+using OpsBound.Contracts.Time;
 
 namespace OpsBound.Publisher;
 
@@ -12,7 +13,7 @@ public sealed class KafkaEventPublisher(
 
     public async Task PublishAsync(PublisherCommand command, CancellationToken cancellationToken = default)
     {
-        var events = PublisherMessages.Create(command, time.GetUtcNow(), () => Guid.NewGuid().ToString("n"));
+        var events = PublisherMessages.Create(command, BritishTime.Now(time), () => Guid.NewGuid().ToString("n"));
 
         foreach (var outbound in events)
         {

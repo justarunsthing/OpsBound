@@ -13,11 +13,11 @@ public static class MockBcSeed
 
     public static readonly IReadOnlyList<SalesInvoice> SalesInvoices =
     [
-        new("INV-2001", "CUST-1001", "INV-2001", 1250.00m, new DateOnly(2025, 11, 1), "Open"),
-        new("INV-2002", "CUST-1001", "INV-2002", 480.00m, new DateOnly(2026, 8, 1), "Open"),
-        new("INV-2003", "CUST-1002", "INV-2003", 90.00m, new DateOnly(2027, 1, 15), "Open"),
-        new("INV-2004", "CUST-1001", "INV-2004", 50.00m, new DateOnly(2026, 1, 1), "Paid"),
-        new("INV-2005", "CUST-1003", "INV-2005", 300.00m, new DateOnly(2026, 9, 1), "Open"),
+        new("INV-2001", "CUST-1001", "INV-2001", 1250.00m, new DateOnly(2026, 11, 14), "Open"),
+        new("INV-2002", "CUST-1001", "INV-2002", 480.00m, new DateOnly(2026, 12, 15), "Open"),
+        new("INV-2003", "CUST-1002", "INV-2003", 90.00m, new DateOnly(2026, 12, 18), "Open"),
+        new("INV-2004", "CUST-1001", "INV-2004", 50.00m, new DateOnly(2026, 11, 2), "Paid"),
+        new("INV-2005", "CUST-1003", "INV-2005", 300.00m, new DateOnly(2026, 11, 20), "Open"),
     ];
 
     public static readonly IReadOnlyList<Item> Items =
