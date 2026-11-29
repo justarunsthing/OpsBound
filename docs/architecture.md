@@ -65,7 +65,7 @@ flowchart LR
 | --- | --- | --- |
 | Contracts | Library | Shared topic names, the event envelope, `KafkaOptions`, and the British date format. Timestamps are UTC. Publisher and Projector bind the same `Kafka` section. |
 | Persistence | Library | EF Core model, the `InitialCreate` migration, and `AddOpsBoundPersistence`. Gateway and Projector both open this database. |
-| Agent | Library | Allow-list of eight tools. The five read tools call Mock Business Central, projected stock, and policy search. A draft name is refused by the reader. Approvals are not written yet. |
+| Agent | Library | Allow-list of eight tools. The five read tools call Mock Business Central, projected stock, and policy search. A draft writes one Pending approval and does not publish a command. |
 | Rag | Library | Splits a policy on its headings, turns each chunk into 1536 numbers, and stores the chunk and vector. Search returns the nearest file name and snippet. |
 | Gateway | Web host | Migrates the database on startup and serves `/health`. In Development it also ingests policies at `POST /dev/policies/ingest` and searches them at `GET /dev/policies/search`. Chat, tools, and approvals come later. |
 | Projector | Worker | Consumes POS and inventory events in group `opsbound-inventory`, updates `ProjectedStock` once per event id, and publishes low stock to `ops.exceptions.v1`. Poison messages go to `ops.dlq.v1` after 5 attempts. |
