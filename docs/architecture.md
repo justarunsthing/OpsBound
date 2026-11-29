@@ -26,7 +26,7 @@ Diagrams: [Postgres store](diagrams/persistence-erd.md), [mock Business Central]
 
 ## Project references
 
-A class library compiles to a DLL. Gateway, MockBc, Web, Publisher, and Projector are the hosts you can start with `dotnet run`. An arrow below is a compile-time project reference. Web and Rag have none. MockBc references Contracts for the UTC clock and the British date format. Tests reference Contracts and MockBc.
+A class library compiles to a DLL. Gateway, MockBc, Web, Publisher, and Projector are the hosts you can start with `dotnet run`. An arrow below is a compile-time project reference. Web and Rag have none. MockBc references Contracts for the UTC clock and the British date format. Tests reference Contracts, MockBc, and Rag.
 
 ```mermaid
 flowchart LR
@@ -52,6 +52,7 @@ flowchart LR
   MockBc --> Contracts
   Tests --> Contracts
   Tests --> MockBc
+  Tests --> Rag
 ```
 
 | Project | Kind | What it does today |
@@ -59,7 +60,7 @@ flowchart LR
 | Contracts | Library | Shared topic names, the event envelope, `KafkaOptions`, and the British date format. Timestamps are UTC. Publisher and Projector bind the same `Kafka` section. |
 | Persistence | Library | EF Core model, the `InitialCreate` migration, and `AddOpsBoundPersistence`. Gateway and Projector both open this database. |
 | Agent | Library | Marker for the later tool loop. It references Contracts. |
-| Rag | Library | Marker for later chunking and retrieval. It does not reference Persistence yet. |
+| Rag | Library | Splits a policy on its headings into ordered chunks. It does not embed, store, or search yet. |
 | Gateway | Web host | Migrates the database on startup and serves `/health`. Chat, tools, and approvals come later. |
 | Projector | Worker | Consumes POS and inventory events in group `opsbound-inventory`, updates `ProjectedStock` once per event id, and publishes low stock to `ops.exceptions.v1`. Poison messages go to `ops.dlq.v1` after 5 attempts. |
 | Publisher | Worker | Writes `seed`, `burst-pos`, and `adjust-stock` to `retail.pos.v1` and `retail.inventory.v1`. With no command it stays idle. |
@@ -83,4 +84,4 @@ Records use a CloudEvents-style envelope: `id`, `type`, `source`, `time`, `data`
 
 ## Documents
 
-`Documents` and `Chunks` are already in the database. A chunk belongs to one document. `Chunk.Embedding` is `vector(1536)`, the size of `text-embedding-3-small`. There is no separate embeddings table. Both tables are empty. The synthetic policies are `docs/policies/collections.md`, `reorder.md`, `returns.md`, and `credit-hold.md`. `OpsBound.Rag` does not chunk, embed, or search yet. Azure AI Search is not part of this build.
+`Documents` and `Chunks` are already in the database. A chunk belongs to one document. `Chunk.Embedding` is `vector(1536)`, the size of `text-embedding-3-small`. There is no separate embeddings table. Both tables are empty. The synthetic policies are `docs/policies/collections.md`, `reorder.md`, `returns.md`, and `credit-hold.md`. `OpsBound.Rag` splits each file where a heading starts. The heading and the paragraphs under it are one chunk, numbered from 0. Embeddings and search come later. Azure AI Search is not part of this build.
