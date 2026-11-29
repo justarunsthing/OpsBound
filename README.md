@@ -64,7 +64,7 @@ Resources: `customers`, `salesInvoices` (`status`, `overdue`), `items`, `items/{
 
 ## Database
 
-Gateway applies EF Core migrations on startup. The initial migration enables the `pgvector` `vector` extension and creates conversations, messages, tool invocations, approvals, audit events, processed events, projected stock, exceptions, documents, and chunks.
+Gateway applies EF Core migrations on startup. The initial migration enables the `pgvector` `vector` extension and creates conversations, messages, tool invocations, approvals, audit events, processed events, projected stock, exceptions, documents, and chunks. Document and chunk rows stay empty until policy text is ingested. `Chunk.Embedding` is `vector(1536)`.
 
 The database password is not stored in the repo. Put the Compose connection string in User Secrets once. `secrets.json` stays outside the project.
 

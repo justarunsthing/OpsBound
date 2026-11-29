@@ -66,12 +66,18 @@ flowchart LR
 
 ## Topics
 
-| Topic | Producers | Consumers | Key |
+| Topic | Who writes it today | Who reads it today | Key |
 | --- | --- | --- | --- |
-| `retail.pos.v1` | Publisher | Projector | `storeId:sku` or `orderId` |
+| `retail.pos.v1` | Publisher | Projector | `storeId:sku` |
 | `retail.inventory.v1` | Publisher | Projector | `sku` |
-| `ops.exceptions.v1` | Projector | Gateway, Blazor via API | `exceptionId` |
-| `ops.agent.commands.v1` | Gateway after approval | Optional mock BC writer | `commandId` |
-| `ops.dlq.v1` | Consumers on poison messages | Ops tooling | original key |
+| `ops.exceptions.v1` | Projector | nobody yet | `exceptionId` |
+| `ops.agent.commands.v1` | nobody yet | nobody yet | `commandId` |
+| `ops.dlq.v1` | Projector | nobody yet; visible in Redpanda Console | original key |
 
-Records use a CloudEvents-style envelope: `id`, `type`, `source`, `time`, `data`. Samples and a JSON schema live in `contracts/events/`. Publisher and Projector bind one `Kafka` section. Locally that is `BootstrapServers` `localhost:19092` and `SecurityProtocol` `Plaintext`. A hosted Event Hubs endpoint uses the same keys with `SaslSsl`; `SaslPassword` stays outside the repo. The Projector consumes in group `opsbound-inventory` and skips an event id already stored in `ProcessedEvents`. Low stock is published when on-hand quantity crosses below 10. A record that still fails after 5 attempts is published to `ops.dlq.v1`. See [projection rules](projection-rules.md). Embeddings are a `vector(1536)` column on `Chunks`, not a separate table.
+`orderId` is a field on the sale payload. The Publisher does not use it as the Kafka key. Gateway is the later reader of `ops.exceptions.v1`. Gateway is the later writer of `ops.agent.commands.v1`, after a person approves a proposal.
+
+Records use a CloudEvents-style envelope: `id`, `type`, `source`, `time`, `data`. Samples and a JSON schema live in `contracts/events/`. Publisher and Projector bind one `Kafka` section. Locally that is `BootstrapServers` `localhost:19092` and `SecurityProtocol` `Plaintext`. A hosted Event Hubs endpoint uses the same keys with `SaslSsl`; `SaslPassword` stays outside the repo. The Projector consumes in group `opsbound-inventory` and skips an event id already stored in `ProcessedEvents`. Low stock is published when on-hand quantity crosses below 10. A record that still fails after 5 attempts is published to `ops.dlq.v1`. See [projection rules](projection-rules.md) and [stock projection](diagrams/stock-projection.md).
+
+## Documents
+
+`Documents` and `Chunks` are already in the database. A chunk belongs to one document. `Chunk.Embedding` is `vector(1536)`, the size of `text-embedding-3-small`. There is no separate embeddings table. Both tables are empty. `docs/policies/` does not exist yet, and `OpsBound.Rag` does not chunk, embed, or search. Azure AI Search is not part of this build.
