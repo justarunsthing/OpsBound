@@ -20,7 +20,7 @@ Local broker is Redpanda in Docker Compose. Hosted environments use Azure Event 
 
 Local ports: Kafka `localhost:19092`, Redpanda Console `http://localhost:8080`, Postgres `localhost:5433` (container port 5432).
 
-Diagrams: [Postgres store](diagrams/persistence-erd.md), [mock Business Central](diagrams/mock-bc-erd.md).
+Diagrams: [Postgres store](diagrams/persistence-erd.md), [mock Business Central](diagrams/mock-bc-erd.md), [stock projection](diagrams/stock-projection.md).
 
 ## Project references
 

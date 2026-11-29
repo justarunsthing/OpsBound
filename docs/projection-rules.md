@@ -1,6 +1,6 @@
 # Projection rules
 
-The Projector reads `retail.pos.v1` and `retail.inventory.v1`. Two rules decide what happens to each record.
+The Projector reads `retail.pos.v1` and `retail.inventory.v1`. Two rules decide what happens to each record. The flow, sequence, and decision pictures are in [stock projection](diagrams/stock-projection.md).
 
 ## One event changes stock once
 
