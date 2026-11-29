@@ -77,6 +77,14 @@ dotnet run --project src/OpsBound.Gateway
 
 Gateway and Projector share that User Secrets id, so one `secrets.json` covers both. Gateway health: http://localhost:5092/health. Diagrams are in `docs/diagrams/`.
 
+An embedding key is optional. With no Azure OpenAI settings, a chunk is embedded locally from its words. To use `text-embedding-3-small` instead, set these in the same User Secrets. The key is not written into the repo. Search does not call either embedder yet.
+
+```powershell
+dotnet user-secrets set "AzureOpenAI:Endpoint" "https://YOUR-RESOURCE.openai.azure.com/" --project src/OpsBound.Gateway
+dotnet user-secrets set "AzureOpenAI:ApiKey" "<key>" --project src/OpsBound.Gateway
+dotnet user-secrets set "AzureOpenAI:Deployment" "text-embedding-3-small" --project src/OpsBound.Gateway
+```
+
 To browse the tables, register a second server in pgAdmin. Leave any existing PostgreSQL server on port 5432. The OpsBound server is host `localhost`, port `5433`, database `opsbound`, username `opsbound`, password `opsbound`. The tables are under `opsbound` → Schemas → `public`.
 
 To stop for the day, press Ctrl+C in the Gateway and Mock BC terminals, then run `docker compose -f deploy/docker-compose.yml down`. Omit `-v` so the database volume remains. Next session: start Docker, run `docker compose -f deploy/docker-compose.yml up -d`, then start Gateway and Mock BC again. The User Secrets entry persists, and Gateway reports the database is already up to date.
