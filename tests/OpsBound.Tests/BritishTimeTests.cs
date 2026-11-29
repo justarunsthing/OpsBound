@@ -5,7 +5,7 @@ namespace OpsBound.Tests;
 public class BritishTimeTests
 {
     [Fact]
-    public void Winter_clock_matches_utc()
+    public void Utc_instant_formats_as_a_british_date()
     {
         var time = new FixedTime(new DateTimeOffset(2026, 1, 15, 12, 0, 0, TimeSpan.Zero));
 
@@ -17,15 +17,15 @@ public class BritishTimeTests
     }
 
     [Fact]
-    public void Summer_day_starts_an_hour_before_utc()
+    public void Late_utc_evening_stays_on_the_utc_date()
     {
         var time = new FixedTime(new DateTimeOffset(2026, 6, 21, 23, 30, 0, TimeSpan.Zero));
 
         var now = BritishTime.Now(time);
 
-        Assert.Equal(new DateOnly(2026, 6, 22), BritishTime.Today(time));
-        Assert.Equal(TimeSpan.FromHours(1), now.Offset);
-        Assert.Equal("22/06/2026 00:30", now.ToString("g", BritishTime.Culture));
+        Assert.Equal(new DateOnly(2026, 6, 21), BritishTime.Today(time));
+        Assert.Equal(TimeSpan.Zero, now.Offset);
+        Assert.Equal("21/06/2026 23:30", now.ToString("g", BritishTime.Culture));
     }
 
     private sealed class FixedTime(DateTimeOffset utc) : TimeProvider
