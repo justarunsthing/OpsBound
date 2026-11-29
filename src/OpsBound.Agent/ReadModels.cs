@@ -35,4 +35,4 @@ public sealed record CustomerRecord(string Id, string DisplayName, bool CreditHo
 
 public sealed record OrderRecord(string Number, string CustomerId, string Status);
 
-public sealed record PolicyHit(string FileName, int Ordinal, string Snippet);
+public sealed record PolicyHit(Guid ChunkId, string FileName, int Ordinal, string Snippet);

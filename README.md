@@ -92,6 +92,12 @@ Invoke-RestMethod -Method Post http://localhost:5092/dev/policies/ingest
 Invoke-RestMethod "http://localhost:5092/dev/policies/search?q=which customer is on credit hold"
 ```
 
+`POST /chat` uses a mock model. It answers one question: draft a chase for the overdue Harbour Market invoice. The model searches the policies, cites the matching file, and writes one Pending approval. It does not send the email. Ingest the policies first, or the citation will be empty.
+
+```powershell
+Invoke-RestMethod -Method Post http://localhost:5092/chat -ContentType "application/json" -Body '{"message":"Draft a chase email for the overdue Harbour Market invoice"}'
+```
+
 To browse the tables, register a second server in pgAdmin. Leave any existing PostgreSQL server on port 5432. The OpsBound server is host `localhost`, port `5433`, database `opsbound`, username `opsbound`, password `opsbound`. The tables are under `opsbound` → Schemas → `public`.
 
 To stop for the day, press Ctrl+C in the Gateway and Mock BC terminals, then run `docker compose -f deploy/docker-compose.yml down`. Omit `-v` so the database volume remains. Next session: start Docker, run `docker compose -f deploy/docker-compose.yml up -d`, then start Gateway and Mock BC again. The User Secrets entry persists, and Gateway reports the database is already up to date.

@@ -30,6 +30,7 @@
     <ProjectReference Include="..\..\src\OpsBound.Projector\OpsBound.Projector.csproj" />
     <ProjectReference Include="..\..\src\OpsBound.Rag\OpsBound.Rag.csproj" />
     <ProjectReference Include="..\..\src\OpsBound.Agent\OpsBound.Agent.csproj" />
+    <ProjectReference Include="..\..\src\OpsBound.Gateway\OpsBound.Gateway.csproj" Aliases="Gateway" />
   </ItemGroup>
 
 </Project>

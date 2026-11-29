@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\OpsBound.Agent\OpsBound.Agent.csproj" />
     <ProjectReference Include="..\OpsBound.Contracts\OpsBound.Contracts.csproj" />
     <ProjectReference Include="..\OpsBound.Persistence\OpsBound.Persistence.csproj" />
     <ProjectReference Include="..\OpsBound.Rag\OpsBound.Rag.csproj" />

@@ -8,6 +8,6 @@ public sealed class PolicySearchSource(PolicyIndex index) : IPolicySource
     {
         var hits = await index.SearchAsync(question, PolicyIndex.DefaultTake, cancellationToken);
 
-        return hits.Select(hit => new PolicyHit(hit.FileName, hit.Ordinal, hit.Snippet)).ToArray();
+        return hits.Select(hit => new PolicyHit(hit.ChunkId, hit.FileName, hit.Ordinal, hit.Snippet)).ToArray();
     }
 }

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using OpsBound.Agent;
 using OpsBound.Contracts.Time;
 using OpsBound.Persistence;
 using OpsBound.Rag;
@@ -9,6 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpsBoundPersistence(builder.Configuration);
 builder.Services.AddOpsBoundRag(builder.Configuration);
+builder.Services.AddOpsBoundAgent(builder.Configuration);
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<OpsBoundDbContext>();
 
@@ -22,6 +24,17 @@ await using (var scope = app.Services.CreateAsyncScope())
 
 app.MapGet("/", () => Results.Ok(new { service = "OpsBound.Gateway" }));
 app.MapHealthChecks("/health");
+app.MapPost("/chat", async (ChatMessageRequest request, ChatSession chat, CancellationToken cancellationToken) =>
+{
+    if (string.IsNullOrWhiteSpace(request.Message))
+    {
+        return Results.BadRequest(new { error = "Message is required." });
+    }
+
+    var reply = await chat.SendAsync(request.Message, cancellationToken);
+
+    return Results.Ok(reply);
+});
 
 if (app.Environment.IsDevelopment())
 {
@@ -49,3 +62,5 @@ if (app.Environment.IsDevelopment())
 }
 
 app.Run();
+
+public sealed record ChatMessageRequest(string? Message);

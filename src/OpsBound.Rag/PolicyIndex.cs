@@ -6,7 +6,7 @@ using Pgvector.EntityFrameworkCore;
 
 namespace OpsBound.Rag;
 
-public sealed record PolicyCitation(string FileName, int Ordinal, string Snippet);
+public sealed record PolicyCitation(Guid ChunkId, string FileName, int Ordinal, string Snippet);
 
 public sealed class PolicyIndex(OpsBoundDbContext db, ITextEmbedder embedder, TimeProvider time)
 {
@@ -59,7 +59,7 @@ public sealed class PolicyIndex(OpsBoundDbContext db, ITextEmbedder embedder, Ti
             .Where(chunk => chunk.Embedding != null)
             .OrderBy(chunk => chunk.Embedding!.CosineDistance(vector))
             .Take(limit)
-            .Select(chunk => new PolicyCitation(chunk.Document.FileName, chunk.Ordinal, chunk.Content))
+            .Select(chunk => new PolicyCitation(chunk.Id, chunk.Document.FileName, chunk.Ordinal, chunk.Content))
             .ToListAsync(cancellationToken);
     }
 
