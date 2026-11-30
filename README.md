@@ -14,6 +14,8 @@ dotnet build
 dotnet test
 ```
 
+GitHub Actions runs `dotnet test` on every push to `main` and on every pull request. Tests that need Postgres or Redpanda skip when those ports are closed, so that workflow does not start Docker.
+
 | Service | Address | Notes |
 | --- | --- | --- |
 | Kafka (Redpanda) | `localhost:19092` | Inside Compose, brokers use `redpanda:9092`. Publisher and Projector read `Kafka:BootstrapServers` and `Kafka:SecurityProtocol` (`Plaintext`). |
