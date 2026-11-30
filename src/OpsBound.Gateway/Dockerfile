@@ -6,6 +6,7 @@ RUN dotnet publish src/OpsBound.Gateway/OpsBound.Gateway.csproj -c Release -o /a
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app .
+COPY docs/policies /policies
 ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "OpsBound.Gateway.dll"]
