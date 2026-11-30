@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using OpsBound.Agent;
+using OpsBound.Gateway;
 using OpsBound.Contracts.Time;
 using OpsBound.Persistence;
 using OpsBound.Rag;
@@ -11,6 +13,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpsBoundPersistence(builder.Configuration);
 builder.Services.AddOpsBoundRag(builder.Configuration);
 builder.Services.AddOpsBoundAgent(builder.Configuration);
+builder.Services.RemoveAll<IAgentCommandPublisher>();
+builder.Services.AddSingleton<IAgentCommandPublisher, KafkaAgentCommandPublisher>();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<OpsBoundDbContext>();
 
@@ -34,6 +38,39 @@ app.MapPost("/chat", async (ChatMessageRequest request, ChatSession chat, Cancel
     var reply = await chat.SendAsync(request.Message, cancellationToken);
 
     return Results.Ok(reply);
+});
+app.MapGet("/approvals", async (ApprovalDecider approvals, CancellationToken cancellationToken) =>
+    Results.Ok(await approvals.ListPendingAsync(cancellationToken)));
+
+app.MapPost("/approvals/{id:guid}", async (
+    Guid id,
+    ApprovalDecisionRequest? request,
+    ApprovalDecider approvals,
+    CancellationToken cancellationToken) =>
+{
+    if (request is null || string.IsNullOrWhiteSpace(request.Status) || string.IsNullOrWhiteSpace(request.DecidedBy))
+    {
+        return Results.BadRequest(new { error = "Status and decidedBy are required." });
+    }
+
+    try
+    {
+        var approval = await approvals.DecideAsync(id, request.Status, request.DecidedBy, cancellationToken);
+
+        return Results.Ok(approval);
+    }
+    catch (ApprovalNotFoundException)
+    {
+        return Results.NotFound(new { error = "Approval was not found." });
+    }
+    catch (ApprovalAlreadyDecidedException)
+    {
+        return Results.Conflict(new { error = "This approval is already decided." });
+    }
+    catch (ArgumentException exception)
+    {
+        return Results.BadRequest(new { error = exception.Message });
+    }
 });
 
 if (app.Environment.IsDevelopment())
@@ -64,3 +101,5 @@ if (app.Environment.IsDevelopment())
 app.Run();
 
 public sealed record ChatMessageRequest(string? Message);
+
+public sealed record ApprovalDecisionRequest(string? Status, string? DecidedBy);

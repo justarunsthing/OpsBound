@@ -22,7 +22,7 @@ Local ports: Kafka `localhost:19092`, Redpanda Console `http://localhost:8080`, 
 
 Written dates use the British form, such as 29 November 2026. A short date formats as `dd/MM/yyyy`. Timestamps are UTC. An event envelope carries an RFC3339 timestamp with offset `+00:00`.
 
-Diagrams: [Postgres store](diagrams/persistence-erd.md), [mock Business Central](diagrams/mock-bc-erd.md), [stock projection](diagrams/stock-projection.md).
+Diagrams: [system layers and workflows](diagrams/system-architecture.md), [Postgres store](diagrams/persistence-erd.md), [mock Business Central](diagrams/mock-bc-erd.md), [stock projection](diagrams/stock-projection.md).
 
 ## Project references
 
@@ -67,9 +67,9 @@ flowchart LR
 | --- | --- | --- |
 | Contracts | Library | Shared topic names, the event envelope, `KafkaOptions`, and the British date format. Timestamps are UTC. Publisher and Projector bind the same `Kafka` section. |
 | Persistence | Library | EF Core model, the `InitialCreate` migration, and `AddOpsBoundPersistence`. Gateway and Projector both open this database. |
-| Agent | Library | Allow-list of eight tools. The five read tools call Mock Business Central, projected stock, and policy search. A draft writes one Pending approval and does not publish a command. `POST /chat` is run by `ChatSession` and the mock model. |
+| Agent | Library | Allow-list of eight tools. The five read tools call Mock Business Central, projected stock, and policy search. A draft writes one Pending approval. `POST /chat` is run by `ChatSession` and the mock model. Approving that row publishes one command. Rejecting it does not. |
 | Rag | Library | Splits a policy on its headings, turns each chunk into 1536 numbers, and stores the chunk and vector. Search returns the nearest file name and snippet. |
-| Gateway | Web host | Migrates the database on startup and serves `/health`. `POST /chat` asks the mock model, which searches policies and can leave a pending draft. In Development it also ingests policies at `POST /dev/policies/ingest` and searches them at `GET /dev/policies/search`. Approving a draft comes later. |
+| Gateway | Web host | Migrates the database on startup and serves `/health`. `POST /chat` asks the mock model, which searches policies and can leave a pending draft. `GET /approvals` lists those rows. `POST /approvals/{id}` records Approved or Rejected. Approved publishes one record to `ops.agent.commands.v1`. In Development it also ingests policies at `POST /dev/policies/ingest` and searches them at `GET /dev/policies/search`. |
 | Projector | Worker | Consumes POS and inventory events in group `opsbound-inventory`, updates `ProjectedStock` once per event id, and publishes low stock to `ops.exceptions.v1`. Poison messages go to `ops.dlq.v1` after 5 attempts. |
 | Publisher | Worker | Writes `seed`, `burst-pos`, and `adjust-stock` to `retail.pos.v1` and `retail.inventory.v1`. With no command it stays idle. |
 | MockBc | Web host | In-memory Business Central-shaped API for company `opsbound`. No database. An invoice is overdue on the UTC date. |
@@ -83,10 +83,10 @@ flowchart LR
 | `retail.pos.v1` | Publisher | Projector | `storeId:sku` |
 | `retail.inventory.v1` | Publisher | Projector | `sku` |
 | `ops.exceptions.v1` | Projector | nobody yet | `exceptionId` |
-| `ops.agent.commands.v1` | nobody yet | nobody yet | `commandId` |
+| `ops.agent.commands.v1` | Gateway, after an approval | nobody yet | `commandId` |
 | `ops.dlq.v1` | Projector | nobody yet; visible in Redpanda Console | original key |
 
-`orderId` is a field on the sale payload. The Publisher does not use it as the Kafka key. Gateway is the later reader of `ops.exceptions.v1`. Gateway is the later writer of `ops.agent.commands.v1`, after a person approves a proposal.
+`orderId` is a field on the sale payload. The Publisher does not use it as the Kafka key. Gateway is the later reader of `ops.exceptions.v1`. Gateway writes `ops.agent.commands.v1` when a person approves a proposal. A rejection writes an audit row and does not publish.
 
 Records use a CloudEvents-style envelope: `id`, `type`, `source`, `time`, `data`. Samples and a JSON schema live in `contracts/events/`. Publisher and Projector bind one `Kafka` section. Locally that is `BootstrapServers` `localhost:19092` and `SecurityProtocol` `Plaintext`. A hosted Event Hubs endpoint uses the same keys with `SaslSsl`; `SaslPassword` stays outside the repo. The Projector consumes in group `opsbound-inventory` and skips an event id already stored in `ProcessedEvents`. Low stock is published when on-hand quantity crosses below 10. A record that still fails after 5 attempts is published to `ops.dlq.v1`. See [projection rules](projection-rules.md) and [stock projection](diagrams/stock-projection.md).
 

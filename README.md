@@ -98,6 +98,13 @@ Invoke-RestMethod "http://localhost:5092/dev/policies/search?q=which customer is
 Invoke-RestMethod -Method Post http://localhost:5092/chat -ContentType "application/json" -Body '{"message":"Draft a chase email for the overdue Harbour Market invoice"}'
 ```
 
+`GET /approvals` lists pending drafts. `POST /approvals/{id}` records the decision. `Approved` publishes one `ops.agent.command` record. `Rejected` writes an audit row and publishes nothing. Redpanda must be up for an approval to publish. Nothing reads that topic yet.
+
+```powershell
+Invoke-RestMethod http://localhost:5092/approvals
+Invoke-RestMethod -Method Post http://localhost:5092/approvals/APPROVAL-ID -ContentType "application/json" -Body '{"status":"Approved","decidedBy":"manager"}'
+```
+
 To browse the tables, register a second server in pgAdmin. Leave any existing PostgreSQL server on port 5432. The OpsBound server is host `localhost`, port `5433`, database `opsbound`, username `opsbound`, password `opsbound`. The tables are under `opsbound` → Schemas → `public`.
 
 To stop for the day, press Ctrl+C in the Gateway and Mock BC terminals, then run `docker compose -f deploy/docker-compose.yml down`. Omit `-v` so the database volume remains. Next session: start Docker, run `docker compose -f deploy/docker-compose.yml up -d`, then start Gateway and Mock BC again. The User Secrets entry persists, and Gateway reports the database is already up to date.

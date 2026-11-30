@@ -105,7 +105,7 @@ public class DraftToolTests
     {
         public int Calls { get; private set; }
 
-        public Task PublishAsync(Guid approvalId, string commandName, CancellationToken cancellationToken)
+        public Task PublishAsync(PublishedCommand command, CancellationToken cancellationToken)
         {
             Calls++;
             return Task.CompletedTask;
