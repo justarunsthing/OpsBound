@@ -1,0 +1,67 @@
+@page "/exceptions"
+
+<PageTitle>Exceptions</PageTitle>
+
+<h1>Exceptions</h1>
+<p class="lede">Open rows only, newest first. The Projector writes one when a stock count crosses below 10.</p>
+
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <p class="alert" role="alert">@error</p>
+}
+
+@if (items is null)
+{
+    <p class="empty">Loading.</p>
+}
+else if (items.Count == 0)
+{
+    <p class="empty">No open exceptions. Run a POS or stock burst with the Projector running, and cross a count below 10.</p>
+}
+else
+{
+    <div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Created</th>
+                <th>Type</th>
+                <th>SKU</th>
+                <th>Source event</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in items)
+            {
+                <tr>
+                    <td>@ShopTime.Format(item.CreatedAt)</td>
+                    <td>@item.Type</td>
+                    <td>@(item.Sku ?? "")</td>
+                    <td>@(item.SourceEventId ?? "")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    </div>
+}
+
+@code {
+    [Inject]
+    private GatewayClient Gateway { get; set; } = default!;
+
+    private List<ExceptionItem>? items;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            items = await Gateway.ExceptionsAsync(CancellationToken.None);
+        }
+        catch (Exception exception) when (exception is GatewayUnavailableException or GatewayRejectedException)
+        {
+            items = [];
+            error = exception.Message;
+        }
+    }
+}

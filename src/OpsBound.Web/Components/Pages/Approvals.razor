@@ -1,0 +1,115 @@
+@page "/approvals"
+@using System.Text.Json
+
+<PageTitle>Approvals</PageTitle>
+
+<h1>Approvals</h1>
+<p class="lede">Pending drafts only. A decision is stored as <code>@Operator.Name</code>. Approved publishes one command. Rejected publishes nothing.</p>
+
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <p class="alert" role="alert">@error</p>
+}
+@if (!string.IsNullOrWhiteSpace(notice))
+{
+    <p class="notice">@notice</p>
+}
+
+@if (items is null)
+{
+    <p class="empty">Loading.</p>
+}
+else if (items.Count == 0)
+{
+    <p class="empty">No drafts are waiting. Ask the Harbour Market question in <a href="chat">Chat</a>.</p>
+}
+else
+{
+    <div class="stack">
+        @foreach (var item in items)
+        {
+            <article class="card">
+                <div class="card-top">
+                    <strong>@item.Type</strong>
+                    <span class="meta">@ShopTime.Format(item.CreatedAt)</span>
+                </div>
+                <p class="proposal">@Proposal(item.PayloadJson)</p>
+                <div class="actions">
+                    <button class="primary" type="button" @onclick='() => DecideAsync(item.Id, "Approved")' disabled="@busy">Approve</button>
+                    <button class="danger" type="button" @onclick='() => DecideAsync(item.Id, "Rejected")' disabled="@busy">Reject</button>
+                </div>
+            </article>
+        }
+    </div>
+}
+
+@code {
+    [Inject]
+    private GatewayClient Gateway { get; set; } = default!;
+
+    [Inject]
+    private ConsoleOperator Operator { get; set; } = default!;
+
+    private List<ApprovalItem>? items;
+    private string? error;
+    private string? notice;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        error = null;
+        try
+        {
+            items = await Gateway.ApprovalsAsync(CancellationToken.None);
+        }
+        catch (Exception exception) when (exception is GatewayUnavailableException or GatewayRejectedException)
+        {
+            items = [];
+            error = exception.Message;
+        }
+    }
+
+    private async Task DecideAsync(Guid id, string status)
+    {
+        notice = null;
+        error = null;
+        busy = true;
+        try
+        {
+            await Gateway.DecideAsync(id, status, Operator.Name, CancellationToken.None);
+            notice = status == "Approved"
+                ? "Approved. One command was published. Nothing reads that topic yet."
+                : "Rejected. Nothing was published.";
+            await LoadAsync();
+        }
+        catch (Exception exception) when (exception is GatewayUnavailableException or GatewayRejectedException)
+        {
+            error = exception.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private static string Proposal(string payloadJson)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(payloadJson);
+            var parts = document.RootElement.EnumerateObject()
+                .Select(property => $"{property.Name}: {property.Value}")
+                .ToArray();
+            return parts.Length == 0 ? payloadJson : string.Join("; ", parts);
+        }
+        catch (JsonException)
+        {
+            return payloadJson;
+        }
+    }
+}

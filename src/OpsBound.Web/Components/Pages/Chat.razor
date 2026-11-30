@@ -1,0 +1,84 @@
+@page "/chat"
+
+<PageTitle>Chat</PageTitle>
+
+<h1>Chat</h1>
+<p class="lede">The mock model answers one question. Any other sentence gets a short reply and does not draft an email.</p>
+
+<section class="panel composer">
+    <label for="question">Question</label>
+    <textarea id="question" rows="3" @bind="question" @bind:event="oninput"></textarea>
+    <p class="actions">
+        <button type="button" @onclick="UseHarbourQuestion">Use the Harbour Market question</button>
+        <button class="primary" type="button" @onclick="SendAsync" disabled="@busy">Send</button>
+    </p>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <p class="alert" role="alert">@error</p>
+}
+
+@if (result is not null)
+{
+    <section class="reply">
+        <h2>Reply</h2>
+        <div class="panel">
+            <p>@result.Reply</p>
+            @if (result.Citations.Count > 0)
+            {
+                <h2>Citations</h2>
+                <ul class="chips">
+                    @foreach (var file in result.Citations)
+                    {
+                        <li>@file</li>
+                    }
+                </ul>
+            }
+            @if (result.ApprovalId is Guid approvalId)
+            {
+                <p class="notice">A draft is waiting. <a href="approvals">Open approvals</a> for <code>@approvalId</code>.</p>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Inject]
+    private GatewayClient Gateway { get; set; } = default!;
+
+    private string question = "";
+    private string? error;
+    private bool busy;
+    private ChatResult? result;
+
+    private void UseHarbourQuestion()
+    {
+        question = GatewayClient.HarbourQuestion;
+    }
+
+    private async Task SendAsync()
+    {
+        error = null;
+        result = null;
+        if (string.IsNullOrWhiteSpace(question))
+        {
+            error = "A question is required.";
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            result = await Gateway.ChatAsync(question, CancellationToken.None);
+        }
+        catch (Exception exception) when (exception is GatewayUnavailableException or GatewayRejectedException)
+        {
+            error = exception.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

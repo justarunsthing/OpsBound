@@ -1,0 +1,53 @@
+@page "/audit"
+
+<PageTitle>Audit</PageTitle>
+
+<h1>Audit</h1>
+<p class="lede">Oldest first. Chat records a citation. Approving or rejecting records the decision.</p>
+
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <p class="alert" role="alert">@error</p>
+}
+
+@if (items is null)
+{
+    <p class="empty">Loading.</p>
+}
+else if (items.Count == 0)
+{
+    <p class="empty">No audit rows yet. Send the Harbour Market question in <a href="chat">Chat</a>, then decide the draft.</p>
+}
+else
+{
+    <ol class="trail">
+        @foreach (var item in items)
+        {
+            <li>
+                <p><span class="kind">@item.Kind</span> <span class="meta">@ShopTime.Format(item.CreatedAt)</span></p>
+                <pre class="detail">@item.DetailJson</pre>
+            </li>
+        }
+    </ol>
+}
+
+@code {
+    [Inject]
+    private GatewayClient Gateway { get; set; } = default!;
+
+    private List<AuditItem>? items;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            items = await Gateway.AuditAsync(CancellationToken.None);
+        }
+        catch (Exception exception) when (exception is GatewayUnavailableException or GatewayRejectedException)
+        {
+            items = [];
+            error = exception.Message;
+        }
+    }
+}

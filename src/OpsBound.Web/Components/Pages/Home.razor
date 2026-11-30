@@ -3,5 +3,28 @@
 <PageTitle>OpsBound</PageTitle>
 
 <h1>OpsBound</h1>
+<p class="lede">Gateway is at <code>http://localhost:5092</code>. Chat cites a policy and can leave a draft waiting. A person decides it here. Decisions are stored as <code>@Operator.Name</code>.</p>
 
-<p>Ops console shell. Chat, approvals, exceptions, and audit land in a later phase.</p>
+<div class="grid">
+    <a class="tile" href="chat">
+        <strong>Chat</strong>
+        <span>One scripted question. Ingest the policies first, or the citation is empty.</span>
+    </a>
+    <a class="tile" href="approvals">
+        <strong>Approvals</strong>
+        <span>A draft stays here until it is approved or rejected.</span>
+    </a>
+    <a class="tile" href="exceptions">
+        <strong>Exceptions</strong>
+        <span>Open low-stock rows. Empty until a count crosses below 10.</span>
+    </a>
+    <a class="tile" href="audit">
+        <strong>Audit</strong>
+        <span>The citation and the decision, oldest first.</span>
+    </a>
+</div>
+
+@code {
+    [Inject]
+    private ConsoleOperator Operator { get; set; } = default!;
+}

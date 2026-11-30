@@ -1,9 +1,25 @@
 ﻿@inherits LayoutComponentBase
 
-@Body
+<div class="shell">
+    <aside class="rail">
+        <div>
+            <a class="brand" href="/">OpsBound</a>
+            <p class="brand-note">Ops console</p>
+        </div>
+        <nav>
+            <NavLink href="chat">Chat</NavLink>
+            <NavLink href="approvals">Approvals</NavLink>
+            <NavLink href="exceptions">Exceptions</NavLink>
+            <NavLink href="audit">Audit</NavLink>
+        </nav>
+    </aside>
+    <main class="page">
+        @Body
+    </main>
+</div>
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.
     <a href="." class="reload">Reload</a>
-    <span class="dismiss">🗙</span>
+    <span class="dismiss">Dismiss</span>
 </div>

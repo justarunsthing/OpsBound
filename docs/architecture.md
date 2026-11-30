@@ -73,7 +73,7 @@ flowchart LR
 | Projector | Worker | Consumes POS and inventory events in group `opsbound-inventory`, updates `ProjectedStock` once per event id, and publishes low stock to `ops.exceptions.v1`. Poison messages go to `ops.dlq.v1` after 5 attempts. |
 | Publisher | Worker | Writes `seed`, `burst-pos`, and `adjust-stock` to `retail.pos.v1` and `retail.inventory.v1`. With no command it stays idle. |
 | MockBc | Web host | In-memory Business Central-shaped API for company `opsbound`. No database. An invoice is overdue on the UTC date. |
-| Web | Blazor host | Interactive Server shell. It does not call Gateway yet. |
+| Web | Blazor host | Interactive Server console on port 5087. Chat, approvals, exceptions, and audit call Gateway over HTTP. Decisions are stored as `manager`. |
 | Tests | Test project | Contract tests, MockBc endpoint tests, Publisher message tests, and stock projection tests. |
 
 ## Topics
