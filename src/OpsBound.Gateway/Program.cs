@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OpsBound.Agent;
 using OpsBound.Gateway;
+using OpsBound.Contracts;
 using OpsBound.Contracts.Time;
 using OpsBound.Persistence;
 using OpsBound.Rag;
@@ -9,6 +10,7 @@ using OpsBound.Rag;
 BritishTime.ApplyCulture();
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddOpsBoundTelemetry("OpsBound.Gateway");
 
 builder.Services.AddOpsBoundPersistence(builder.Configuration);
 builder.Services.AddOpsBoundRag(builder.Configuration);
@@ -17,6 +19,7 @@ builder.Services.RemoveAll<IAgentCommandPublisher>();
 builder.Services.AddSingleton<IAgentCommandPublisher, KafkaAgentCommandPublisher>();
 builder.Services.AddScoped<OpsLists>();
 builder.Services.AddSingleton<DemoBurstPublisher>();
+builder.Services.AddSingleton<OpsStatusReader>();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<OpsBoundDbContext>();
 
@@ -30,6 +33,9 @@ await using (var scope = app.Services.CreateAsyncScope())
 
 app.MapGet("/", () => Results.Ok(new { service = "OpsBound.Gateway" }));
 app.MapHealthChecks("/health");
+app.MapGet("/alive", () => Results.Ok(new { status = "alive" }));
+app.MapGet("/ops/status", async (OpsStatusReader status, CancellationToken cancellationToken) =>
+    Results.Ok(await status.ReadAsync(cancellationToken)));
 app.MapPost("/chat", async (ChatMessageRequest request, ChatSession chat, CancellationToken cancellationToken) =>
 {
     if (string.IsNullOrWhiteSpace(request.Message))

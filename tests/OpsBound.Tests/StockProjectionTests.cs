@@ -1,5 +1,7 @@
+extern alias Projector;
+
 using OpsBound.Contracts.Events;
-using OpsBound.Projector;
+using Projector::OpsBound.Projector;
 
 namespace OpsBound.Tests;
 

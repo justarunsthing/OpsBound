@@ -1,16 +1,18 @@
 ﻿@inherits LayoutComponentBase
+@inject ConsoleOperator Operator
 
 <div class="shell">
     <aside class="rail">
         <div>
             <a class="brand" href="/">OpsBound</a>
-            <p class="brand-note">Ops console</p>
+            <p class="brand-note">@Operator.Role · @Operator.Name</p>
         </div>
         <nav>
             <NavLink href="chat">Chat</NavLink>
             <NavLink href="approvals">Approvals</NavLink>
             <NavLink href="exceptions">Exceptions</NavLink>
             <NavLink href="audit">Audit</NavLink>
+            <NavLink href="ops">Ops</NavLink>
         </nav>
     </aside>
     <main class="page">

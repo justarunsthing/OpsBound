@@ -16,6 +16,14 @@ dotnet test
 
 GitHub Actions runs `dotnet test` on every push to `main` and on every pull request. Tests that need Postgres or Redpanda skip when those ports are closed, so that workflow does not start Docker.
 
+The same compose file can start the apps:
+
+```powershell
+docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.apps.yml up -d --build
+```
+
+Gateway is on port 5092, the console on 5087, Mock Business Central on 5242, the Projector health port on 5088, and the Command Reader health port on 5089. `GET /health` on Gateway checks Postgres. `GET /alive` only checks that the process is up. Inside the app compose network, ingest policies with `directory=/policies`. A hosted trial is described in [docs/azure-runbook.md](docs/azure-runbook.md) and is not created by CI. Logs from the long-running hosts go to the console through OpenTelemetry, with `event_id`, `conversationId`, and `approvalId` on the chat, approval, stock, and command lines.
+
 | Service | Address | Notes |
 | --- | --- | --- |
 | Kafka (Redpanda) | `localhost:19092` | Inside Compose, brokers use `redpanda:9092`. Publisher and Projector read `Kafka:BootstrapServers` and `Kafka:SecurityProtocol` (`Plaintext`). |

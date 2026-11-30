@@ -4,6 +4,7 @@
     "OpsBound.Projector": {
       "commandName": "Project",
       "dotnetRunMessages": true,
+      "applicationUrl": "http://localhost:5088",
       "environmentVariables": {
         "DOTNET_ENVIRONMENT": "Development"
       }

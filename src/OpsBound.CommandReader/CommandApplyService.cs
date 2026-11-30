@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using OpsBound.Contracts;
 using OpsBound.Contracts.Events;
 using OpsBound.Contracts.Time;
 using OpsBound.Persistence;
@@ -83,11 +84,14 @@ public sealed class CommandApplyService(
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        logger.LogInformation(
-            "Recorded {CommandName} {CommandId} for approval {ApprovalId}.",
-            commandName,
-            commandId,
-            data.ApprovalId);
+        using (OpsLog.Begin(logger, eventId: commandId, approvalId: approvalId))
+        {
+            logger.LogInformation(
+                "Recorded {CommandName} {CommandId} for approval {ApprovalId}.",
+                commandName,
+                commandId,
+                data.ApprovalId);
+        }
     }
 
     private static string Require(string? value, string name)

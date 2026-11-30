@@ -1,5 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using OpsBound.Contracts;
 using OpsBound.Contracts.Time;
 using OpsBound.Persistence;
 
@@ -28,7 +30,11 @@ public sealed record ApprovalView(
     DateTimeOffset? DecidedAt,
     DateTimeOffset CreatedAt);
 
-public sealed class ApprovalDecider(OpsBoundDbContext db, TimeProvider time, IAgentCommandPublisher commands)
+public sealed class ApprovalDecider(
+    OpsBoundDbContext db,
+    TimeProvider time,
+    IAgentCommandPublisher commands,
+    ILogger<ApprovalDecider> logger)
 {
     public const string Approved = "Approved";
 
@@ -107,6 +113,11 @@ public sealed class ApprovalDecider(OpsBoundDbContext db, TimeProvider time, IAg
         });
 
         await db.SaveChangesAsync(cancellationToken);
+
+        using (OpsLog.Begin(logger, eventId: commandId, approvalId: approval.Id))
+        {
+            logger.LogInformation("Approval {approvalId} is {Status}.", approval.Id, decision);
+        }
 
         return ToView(approval);
     }

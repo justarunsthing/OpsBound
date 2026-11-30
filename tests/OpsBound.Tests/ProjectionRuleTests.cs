@@ -1,5 +1,7 @@
+extern alias Projector;
+
 using Microsoft.Extensions.Logging;
-using OpsBound.Projector;
+using Projector::OpsBound.Projector;
 
 namespace OpsBound.Tests;
 

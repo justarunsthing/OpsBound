@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Confluent.Kafka;
 using OpsBound.Agent;
+using OpsBound.Contracts;
 using OpsBound.Contracts.Events;
 using OpsBound.Contracts.Kafka;
 using OpsBound.Contracts.Time;
@@ -56,13 +57,16 @@ public sealed class KafkaAgentCommandPublisher : IAgentCommandPublisher, IDispos
             },
             cancellationToken);
 
-        _logger.LogInformation(
-            "Published {CommandId} for approval {ApprovalId} to {Topic} partition {Partition} offset {Offset}",
-            command.CommandId,
-            command.ApprovalId,
-            result.Topic,
-            result.Partition.Value,
-            result.Offset.Value);
+        using (OpsLog.Begin(_logger, eventId: command.CommandId, approvalId: command.ApprovalId))
+        {
+            _logger.LogInformation(
+                "Published {CommandId} for approval {ApprovalId} to {Topic} partition {Partition} offset {Offset}",
+                command.CommandId,
+                command.ApprovalId,
+                result.Topic,
+                result.Partition.Value,
+                result.Offset.Value);
+        }
     }
 
     public void Dispose()

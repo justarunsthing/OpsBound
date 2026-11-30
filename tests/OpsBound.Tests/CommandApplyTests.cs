@@ -1,9 +1,11 @@
+extern alias CommandReader;
+
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using OpsBound.CommandReader;
+using CommandReader::OpsBound.CommandReader;
 using OpsBound.Persistence;
 
 namespace OpsBound.Tests;

@@ -27,7 +27,7 @@ Diagrams: [system layers and workflows](diagrams/system-architecture.md), [Postg
 
 ## Project references
 
-A class library compiles to a DLL. Gateway, MockBc, Web, Publisher, Projector, and CommandReader are the hosts you can start with `dotnet run`. An arrow below is a compile-time project reference. Web has none. Rag references Contracts and Persistence. MockBc references Contracts for the UTC clock and the British date format. Tests reference Contracts, MockBc, Rag, and Agent.
+A class library compiles to a DLL. Gateway, MockBc, Web, Publisher, Projector, and CommandReader are the hosts you can start with `dotnet run`. An arrow below is a compile-time project reference. Web references Contracts for the console telemetry helper. Rag references Contracts and Persistence. MockBc references Contracts for the UTC clock and the British date format. Tests reference Contracts, MockBc, Rag, and Agent.
 
 ```mermaid
 flowchart LR
@@ -45,6 +45,7 @@ flowchart LR
     MockBc
     Web
   end
+  Web --> Contracts
   Gateway --> Contracts
   Gateway --> Persistence
   Projector --> Contracts
@@ -78,7 +79,7 @@ flowchart LR
 | CommandReader | Worker | Consumes `ops.agent.commands.v1` in group `opsbound-commands`. Records each command id once and writes audit kind `command.applied`. Does not send mail, post an order, or change stock. |
 | Publisher | Worker | Writes `seed`, `burst-pos`, and `adjust-stock` to `retail.pos.v1` and `retail.inventory.v1`. With no command it stays idle. |
 | MockBc | Web host | In-memory Business Central-shaped API for company `opsbound`. No database. An invoice is overdue on the UTC date. |
-| Web | Blazor host | Interactive Server console on port 5087. Chat, approvals, exceptions, and audit call Gateway over HTTP. Exceptions can publish a POS burst and draft a reorder that stays pending. Decisions are stored as `manager`. |
+| Web | Blazor host | Interactive Server console on port 5087. Chat, approvals, exceptions, audit, and ops status call Gateway over HTTP. The process acts as role `Operator` for `manager`. Exceptions can publish a POS burst and draft a reorder that stays pending. |
 | Tests | Test project | Contract tests, MockBc endpoint tests, Publisher message tests, and stock projection tests. |
 
 ## Topics

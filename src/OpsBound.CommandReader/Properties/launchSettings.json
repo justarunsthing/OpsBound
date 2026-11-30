@@ -4,6 +4,7 @@
     "OpsBound.CommandReader": {
       "commandName": "Project",
       "dotnetRunMessages": true,
+      "applicationUrl": "http://localhost:5089",
       "environmentVariables": {
         "DOTNET_ENVIRONMENT": "Development"
       }

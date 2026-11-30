@@ -1,0 +1,70 @@
+@page "/ops"
+
+<PageTitle>Ops</PageTitle>
+
+<h1>Ops</h1>
+<p class="lede">Consumer lag for the Projector group and the Command Reader group, plus how many records have been written to the dead-letter topic. This is a point-in-time read. It does not move stock.</p>
+
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <p class="alert" role="alert">@error</p>
+}
+else if (status is null)
+{
+    <p class="empty">Loading.</p>
+}
+else if (!string.IsNullOrWhiteSpace(status.Error))
+{
+    <p class="alert" role="alert">@status.Error</p>
+}
+else if (status.Groups.Count == 0)
+{
+    <p class="empty">No topic offsets yet. Start Redpanda, the Projector, and the Command Reader.</p>
+}
+else
+{
+    <p class="notice">Records written to ops.dlq.v1: @status.DlqRecords.</p>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Group</th>
+                    <th>Topic</th>
+                    <th>Partition</th>
+                    <th>Lag</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in status.Groups)
+                {
+                    <tr>
+                        <td>@item.GroupId</td>
+                        <td>@item.Topic</td>
+                        <td>@item.Partition</td>
+                        <td>@item.Lag</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [Inject]
+    private GatewayClient Gateway { get; set; } = default!;
+
+    private OpsStatusResult? status;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            status = await Gateway.OpsStatusAsync(CancellationToken.None);
+        }
+        catch (Exception exception) when (exception is GatewayUnavailableException or GatewayRejectedException)
+        {
+            error = exception.Message;
+        }
+    }
+}

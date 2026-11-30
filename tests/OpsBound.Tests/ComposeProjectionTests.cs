@@ -1,3 +1,5 @@
+extern alias Projector;
+
 using System.Net.Sockets;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +9,7 @@ using Microsoft.Extensions.Logging;
 using OpsBound.Contracts.Events;
 using OpsBound.Contracts.Kafka;
 using OpsBound.Persistence;
-using OpsBound.Projector;
+using Projector::OpsBound.Projector;
 
 namespace OpsBound.Tests;
 

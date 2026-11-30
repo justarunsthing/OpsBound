@@ -24,11 +24,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\OpsBound.CommandReader\OpsBound.CommandReader.csproj" />
+    <ProjectReference Include="..\..\src\OpsBound.CommandReader\OpsBound.CommandReader.csproj" Aliases="CommandReader" />
     <ProjectReference Include="..\..\src\OpsBound.Contracts\OpsBound.Contracts.csproj" />
     <ProjectReference Include="..\..\src\OpsBound.MockBc\OpsBound.MockBc.csproj" />
-    <ProjectReference Include="..\..\src\OpsBound.Publisher\OpsBound.Publisher.csproj" />
-    <ProjectReference Include="..\..\src\OpsBound.Projector\OpsBound.Projector.csproj" />
+    <ProjectReference Include="..\..\src\OpsBound.Publisher\OpsBound.Publisher.csproj" Aliases="Publisher" />
+    <ProjectReference Include="..\..\src\OpsBound.Projector\OpsBound.Projector.csproj" Aliases="Projector" />
     <ProjectReference Include="..\..\src\OpsBound.Rag\OpsBound.Rag.csproj" />
     <ProjectReference Include="..\..\src\OpsBound.Agent\OpsBound.Agent.csproj" />
     <ProjectReference Include="..\..\src\OpsBound.Gateway\OpsBound.Gateway.csproj" Aliases="Gateway" />

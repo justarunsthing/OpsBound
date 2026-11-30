@@ -4,9 +4,11 @@ using System.Text.Json;
 
 namespace OpsBound.Web.Gateway;
 
-public sealed class ConsoleOperator(string? name)
+public sealed class ConsoleOperator(string? name, string? role)
 {
     public string Name { get; } = string.IsNullOrWhiteSpace(name) ? "manager" : name.Trim();
+
+    public string Role { get; } = string.IsNullOrWhiteSpace(role) ? "Operator" : role.Trim();
 }
 
 public sealed class GatewayClient(HttpClient http)
@@ -45,6 +47,11 @@ public sealed class GatewayClient(HttpClient http)
     public Task<BurstResult> BurstAsync(CancellationToken cancellationToken)
     {
         return ReadAsync<BurstResult>(http.PostAsync("demo/burst", content: null, cancellationToken), cancellationToken);
+    }
+
+    public Task<OpsStatusResult> OpsStatusAsync(CancellationToken cancellationToken)
+    {
+        return ReadAsync<OpsStatusResult>(http.GetAsync("ops/status", cancellationToken), cancellationToken);
     }
 
     public Task<ReorderResult> ProposeReorderAsync(CancellationToken cancellationToken)

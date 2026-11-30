@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace OpsBound.Agent;
@@ -14,6 +15,7 @@ public static class AgentServiceCollectionExtensions
     {
         var baseUrl = configuration[MockBcBaseUrlKey];
 
+        services.AddLogging();
         services.TryAddSingleton(TimeProvider.System);
         services.AddHttpClient<IInvoiceSource, MockBcClient>(client =>
         {

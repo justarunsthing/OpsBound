@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using OpsBound.Contracts;
 using OpsBound.Contracts.Events;
 using OpsBound.Contracts.Time;
 using OpsBound.Persistence;
@@ -89,13 +90,16 @@ public sealed class InventoryApplyService(
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        logger.LogInformation(
-            "Projected {StoreId} {Sku} from {Before} to {After} for {EventId}.",
-            movement.StoreId,
-            movement.Sku,
-            before,
-            after,
-            movement.EventId);
+        using (OpsLog.Begin(logger, eventId: movement.EventId))
+        {
+            logger.LogInformation(
+                "Projected {StoreId} {Sku} from {Before} to {After} for {EventId}.",
+                movement.StoreId,
+                movement.Sku,
+                before,
+                after,
+                movement.EventId);
+        }
 
         return notice;
     }

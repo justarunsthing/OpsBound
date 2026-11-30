@@ -1,0 +1,104 @@
+# App stack. Run it with the infra file:
+# docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.apps.yml up -d --build
+# Publisher stays idle until you pass a command:
+# docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.apps.yml run --rm publisher seed
+
+services:
+  mockbc:
+    build:
+      context: ..
+      dockerfile: src/OpsBound.MockBc/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+    ports:
+      - "5242:8080"
+
+  gateway:
+    build:
+      context: ..
+      dockerfile: src/OpsBound.Gateway/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__OpsBound: Host=postgres;Port=5432;Database=opsbound;Username=opsbound;Password=opsbound
+      Kafka__BootstrapServers: redpanda:9092
+      Kafka__SecurityProtocol: Plaintext
+      MockBc__BaseUrl: http://mockbc:8080
+    ports:
+      - "5092:8080"
+    volumes:
+      - ../docs/policies:/policies:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      topics:
+        condition: service_completed_successfully
+      mockbc:
+        condition: service_started
+
+  projector:
+    build:
+      context: ..
+      dockerfile: src/OpsBound.Projector/Dockerfile
+    environment:
+      DOTNET_ENVIRONMENT: Development
+      ConnectionStrings__OpsBound: Host=postgres;Port=5432;Database=opsbound;Username=opsbound;Password=opsbound
+      Kafka__BootstrapServers: redpanda:9092
+      Kafka__SecurityProtocol: Plaintext
+    ports:
+      - "5088:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      topics:
+        condition: service_completed_successfully
+
+  commandreader:
+    build:
+      context: ..
+      dockerfile: src/OpsBound.CommandReader/Dockerfile
+    environment:
+      DOTNET_ENVIRONMENT: Development
+      ConnectionStrings__OpsBound: Host=postgres;Port=5432;Database=opsbound;Username=opsbound;Password=opsbound
+      Kafka__BootstrapServers: redpanda:9092
+      Kafka__SecurityProtocol: Plaintext
+    ports:
+      - "5089:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      topics:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: ..
+      dockerfile: src/OpsBound.Web/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Gateway__BaseUrl: http://gateway:8080/
+      Ops__DecidedBy: manager
+      Ops__Role: Operator
+    ports:
+      - "5087:8080"
+    depends_on:
+      - gateway
+
+  publisher:
+    build:
+      context: ..
+      dockerfile: src/OpsBound.Publisher/Dockerfile
+    environment:
+      DOTNET_ENVIRONMENT: Development
+      Kafka__BootstrapServers: redpanda:9092
+      Kafka__SecurityProtocol: Plaintext
+    depends_on:
+      redpanda:
+        condition: service_healthy
+      topics:
+        condition: service_completed_successfully

@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
+using OpsBound.Contracts;
 using OpsBound.Contracts.Time;
 using OpsBound.Persistence;
 
@@ -17,7 +19,8 @@ public sealed class ChatSession(
     TimeProvider time,
     IChatModel model,
     ReadToolExecutor reads,
-    DraftToolExecutor drafts)
+    DraftToolExecutor drafts,
+    ILogger<ChatSession> logger)
 {
     public const string CitationKind = "policy.cited";
 
@@ -53,7 +56,10 @@ public sealed class ChatSession(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
 
-        var reply = await model.CompleteAsync(message, async (call, token) =>
+        string reply;
+        using (OpsLog.Begin(logger, conversationId: conversation.Id))
+        {
+            reply = await model.CompleteAsync(message, async (call, token) =>
         {
             var result = await ExecuteAsync(call, token);
             db.ToolInvocations.Add(new ToolInvocation
@@ -73,7 +79,13 @@ public sealed class ChatSession(
 
             return result.OutputJson;
 
-        }, cancellationToken);
+            }, cancellationToken);
+        }
+
+        using (OpsLog.Begin(logger, conversationId: conversation.Id, approvalId: approvalId))
+        {
+            logger.LogInformation("Chat stored a reply for {conversationId}.", conversation.Id);
+        }
 
         db.Messages.Add(new Message
         {

@@ -1,6 +1,8 @@
+extern alias Publisher;
+
 using System.Text.Json;
 using OpsBound.Contracts.Events;
-using OpsBound.Publisher;
+using Publisher::OpsBound.Publisher;
 
 namespace OpsBound.Tests;
 

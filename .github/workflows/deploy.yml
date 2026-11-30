@@ -1,0 +1,30 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Build and push
+        run: |
+          az acr login --name "${{ secrets.ACR_NAME }}"
+          registry="${{ secrets.ACR_NAME }}.azurecr.io"
+          for project in Gateway Web MockBc Projector CommandReader Publisher; do
+            docker build -f "src/OpsBound.${project}/Dockerfile" -t "${registry}/opsbound-${project,,}:latest" .
+            docker push "${registry}/opsbound-${project,,}:latest"
+          done
+
+      # Container Apps, Postgres, and Event Hubs are described in deploy/bicep/main.bicep.
+      # This workflow does not create them. Azure OpenAI, Entra, and Key Vault are not part of it.
+      # Run the bicep deployment by hand when a hosted trial is intended. See docs/azure-runbook.md.
