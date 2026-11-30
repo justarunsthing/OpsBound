@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/OpsBound.Agent/OpsBound.Agent.csproj" />
+    <Project Path="src/OpsBound.CommandReader/OpsBound.CommandReader.csproj" />
     <Project Path="src/OpsBound.Contracts/OpsBound.Contracts.csproj" />
     <Project Path="src/OpsBound.Gateway/OpsBound.Gateway.csproj" />
     <Project Path="src/OpsBound.MockBc/OpsBound.MockBc.csproj" />

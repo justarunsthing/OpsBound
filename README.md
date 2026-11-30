@@ -22,7 +22,7 @@ GitHub Actions runs `dotnet test` on every push to `main` and on every pull requ
 | Redpanda Console | http://localhost:8080 | Topic browser |
 | Postgres 16 + pgvector | `localhost:5433` | Database `opsbound`, user `opsbound`, password `opsbound`. Host port 5433 leaves a local Postgres on 5432 alone. |
 
-The Postgres password is for local development only. Do not reuse it anywhere else.
+The Postgres password is for local development only. Do not reuse it anywhere else. Setting names are listed in `.env.example`. The hosts do not load that file. The choices behind the broker, the vector store, and the console are in [docs/trade-offs.md](docs/trade-offs.md).
 
 Compose creates the five topics `retail.pos.v1`, `retail.inventory.v1`, `ops.exceptions.v1`, `ops.agent.commands.v1`, and `ops.dlq.v1`. Envelope samples are in `contracts/events/`. See `docs/architecture.md` for producers, consumers, partition keys, and which projects reference each other.
 
@@ -33,6 +33,12 @@ dotnet run --project src/OpsBound.Projector
 ```
 
 Start this after Compose is up. The Projector applies migrations on startup, then reads the backlog. Stock appears in `ProjectedStock`. Low-stock rows appear in `Exceptions`. The duplicate-event and dead-letter rules are described in [docs/projection-rules.md](docs/projection-rules.md). The flow and sequence pictures are in [docs/diagrams/stock-projection.md](docs/diagrams/stock-projection.md).
+
+`OpsBound.CommandReader` consumes `ops.agent.commands.v1` in group `opsbound-commands`. It records each command id once in `AppliedCommands` and writes an audit row `command.applied`. A repeat of the same command id is skipped. It does not send the email, post a purchase order, or change stock. A message that still fails after five attempts goes to `ops.dlq.v1`.
+
+```powershell
+dotnet run --project src/OpsBound.CommandReader
+```
 
 ## Publisher
 

@@ -128,6 +128,21 @@ public sealed class Document
     public ICollection<Chunk> Chunks { get; set; } = new List<Chunk>();
 }
 
+public sealed class AppliedCommand
+{
+    public string CommandId { get; set; } = "";
+
+    public string ApprovalId { get; set; } = "";
+
+    public string CommandName { get; set; } = "";
+
+    public string Sku { get; set; } = "";
+
+    public int Qty { get; set; }
+
+    public DateTimeOffset AppliedAt { get; set; }
+}
+
 public sealed class Chunk
 {
     public Guid Id { get; set; }

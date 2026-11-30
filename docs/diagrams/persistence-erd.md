@@ -80,4 +80,4 @@ erDiagram
     }
 ```
 
-`Chunk.Embedding` is `vector(1536)`. `ProjectedStock` is keyed by store and SKU. `OpsException` is stored in the table `Exceptions`. `Document` and `Chunk` are created by the migration and stay empty until policy text is ingested.
+`Chunk.Embedding` is `vector(1536)`. `ProjectedStock` is keyed by store and SKU. `OpsException` is stored in the table `Exceptions`. `AppliedCommands` is keyed by command id. The Command Reader inserts one row per approved command and skips a repeat. `Document` and `Chunk` are created by the migration and stay empty until policy text is ingested.

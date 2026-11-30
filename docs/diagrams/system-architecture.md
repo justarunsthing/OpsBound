@@ -75,7 +75,7 @@ sequenceDiagram
   Person->>Gateway: POST /approvals/{id} Approved
   Gateway->>Postgres: Status, who, UTC time, audit row
   Gateway->>Redpanda: ops.agent.commands.v1
-  Note over Redpanda: Nobody reads this topic yet
+  Note over Redpanda: CommandReader records the command. It does not send mail or post an order.
 ```
 
 A rejection writes the audit row and does not publish. A second decision on the same row is refused. The email is not sent.
@@ -116,7 +116,7 @@ A sale subtracts quantity. A return or a stock adjustment adds quantity. The sam
 | `retail.pos.v1` | Publisher | Projector | `storeId:sku` |
 | `retail.inventory.v1` | Publisher | Projector | `sku` |
 | `ops.exceptions.v1` | Projector | nobody yet | `exceptionId` |
-| `ops.agent.commands.v1` | Gateway, after an approval | nobody yet | `commandId` |
+| `ops.agent.commands.v1` | Gateway, after an approval | CommandReader, group `opsbound-commands` | `commandId` |
 | `ops.dlq.v1` | Projector | nobody yet; visible in Console | original key |
 
 Each record is an envelope: `id`, `type`, `source`, `time`, `data`. `time` is UTC. The command source is `opsbound://gateway`. The command name is the tool name, such as `DraftCollectionsEmail` or `ProposeReorder`.

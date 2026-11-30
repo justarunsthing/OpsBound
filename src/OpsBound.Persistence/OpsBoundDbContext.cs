@@ -22,6 +22,8 @@ public sealed class OpsBoundDbContext(DbContextOptions<OpsBoundDbContext> option
 
     public DbSet<OpsException> Exceptions => Set<OpsException>();
 
+    public DbSet<AppliedCommand> AppliedCommands => Set<AppliedCommand>();
+
     public DbSet<Document> Documents => Set<Document>();
 
     public DbSet<Chunk> Chunks => Set<Chunk>();
@@ -91,6 +93,15 @@ public sealed class OpsBoundDbContext(DbContextOptions<OpsBoundDbContext> option
             entity.Property(e => e.Status).HasMaxLength(32);
             entity.Property(e => e.SourceEventId).HasMaxLength(128);
             entity.HasIndex(e => e.Status);
+        });
+
+        modelBuilder.Entity<AppliedCommand>(entity =>
+        {
+            entity.HasKey(command => command.CommandId);
+            entity.Property(command => command.CommandId).HasMaxLength(128);
+            entity.Property(command => command.ApprovalId).HasMaxLength(64);
+            entity.Property(command => command.CommandName).HasMaxLength(128);
+            entity.Property(command => command.Sku).HasMaxLength(64);
         });
 
         modelBuilder.Entity<Document>(entity =>

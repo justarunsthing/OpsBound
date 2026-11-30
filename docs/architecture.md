@@ -17,6 +17,7 @@ Local broker is Redpanda in Docker Compose. Hosted environments use Azure Event 
 | OpsBound.Persistence | EF Core model for Gateway and Projector, including pgvector embeddings |
 | OpsBound.Publisher | Seed and burst POS and inventory events |
 | OpsBound.Projector | Consume Kafka, update projected stock, emit exceptions |
+| OpsBound.CommandReader | Read approved commands and record each one once |
 
 Local ports: Kafka `localhost:19092`, Redpanda Console `http://localhost:8080`, Postgres `localhost:5433` (container port 5432).
 
@@ -26,7 +27,7 @@ Diagrams: [system layers and workflows](diagrams/system-architecture.md), [Postg
 
 ## Project references
 
-A class library compiles to a DLL. Gateway, MockBc, Web, Publisher, and Projector are the hosts you can start with `dotnet run`. An arrow below is a compile-time project reference. Web has none. Rag references Contracts and Persistence. MockBc references Contracts for the UTC clock and the British date format. Tests reference Contracts, MockBc, Rag, and Agent.
+A class library compiles to a DLL. Gateway, MockBc, Web, Publisher, Projector, and CommandReader are the hosts you can start with `dotnet run`. An arrow below is a compile-time project reference. Web has none. Rag references Contracts and Persistence. MockBc references Contracts for the UTC clock and the British date format. Tests reference Contracts, MockBc, Rag, and Agent.
 
 ```mermaid
 flowchart LR
@@ -39,6 +40,7 @@ flowchart LR
   subgraph hosts [Runnable hosts]
     Gateway
     Projector
+    CommandReader
     Publisher
     MockBc
     Web
@@ -47,6 +49,8 @@ flowchart LR
   Gateway --> Persistence
   Projector --> Contracts
   Projector --> Persistence
+  CommandReader --> Contracts
+  CommandReader --> Persistence
   Publisher --> Contracts
   Agent --> Contracts
   Agent --> Persistence
@@ -66,11 +70,12 @@ flowchart LR
 | Project | Kind | What it does today |
 | --- | --- | --- |
 | Contracts | Library | Shared topic names, the event envelope, `KafkaOptions`, and the British date format. Timestamps are UTC. Publisher and Projector bind the same `Kafka` section. |
-| Persistence | Library | EF Core model, the `InitialCreate` migration, and `AddOpsBoundPersistence`. Gateway and Projector both open this database. |
+| Persistence | Library | EF Core model, the migrations, and `AddOpsBoundPersistence`. Gateway, Projector, and CommandReader open this database. |
 | Agent | Library | Allow-list of eight tools. The five read tools call Mock Business Central, projected stock, and policy search. A draft writes one Pending approval. `POST /chat` is run by `ChatSession` and the mock model. Approving that row publishes one command. Rejecting it does not. |
 | Rag | Library | Splits a policy on its headings, turns each chunk into 1536 numbers, and stores the chunk and vector. Search returns the nearest file name and snippet. |
 | Gateway | Web host | Migrates the database on startup and serves `/health`. `POST /chat` asks the mock model, which searches policies and can leave a pending draft. `GET /approvals` lists those rows. `POST /approvals/{id}` records Approved or Rejected. Approved publishes one record to `ops.agent.commands.v1`. `GET /exceptions` lists open exception rows. `GET /audit` lists audit rows in time order. In Development it also ingests policies at `POST /dev/policies/ingest` and searches them at `GET /dev/policies/search`. |
 | Projector | Worker | Consumes POS and inventory events in group `opsbound-inventory`, updates `ProjectedStock` once per event id, and publishes low stock to `ops.exceptions.v1`. Poison messages go to `ops.dlq.v1` after 5 attempts. |
+| CommandReader | Worker | Consumes `ops.agent.commands.v1` in group `opsbound-commands`. Records each command id once and writes audit kind `command.applied`. Does not send mail, post an order, or change stock. |
 | Publisher | Worker | Writes `seed`, `burst-pos`, and `adjust-stock` to `retail.pos.v1` and `retail.inventory.v1`. With no command it stays idle. |
 | MockBc | Web host | In-memory Business Central-shaped API for company `opsbound`. No database. An invoice is overdue on the UTC date. |
 | Web | Blazor host | Interactive Server console on port 5087. Chat, approvals, exceptions, and audit call Gateway over HTTP. Exceptions can publish a POS burst and draft a reorder that stays pending. Decisions are stored as `manager`. |
@@ -83,10 +88,10 @@ flowchart LR
 | `retail.pos.v1` | Publisher | Projector | `storeId:sku` |
 | `retail.inventory.v1` | Publisher | Projector | `sku` |
 | `ops.exceptions.v1` | Projector | nobody yet | `exceptionId` |
-| `ops.agent.commands.v1` | Gateway, after an approval | nobody yet | `commandId` |
+| `ops.agent.commands.v1` | Gateway, after an approval | CommandReader | `commandId` |
 | `ops.dlq.v1` | Projector | nobody yet; visible in Redpanda Console | original key |
 
-`orderId` is a field on the sale payload. The Publisher does not use it as the Kafka key. Gateway is the later reader of `ops.exceptions.v1`. Gateway writes `ops.agent.commands.v1` when a person approves a proposal. A rejection writes an audit row and does not publish.
+`orderId` is a field on the sale payload. The Publisher does not use it as the Kafka key. Gateway is the later reader of `ops.exceptions.v1`. Gateway writes `ops.agent.commands.v1` when a person approves a proposal. The Command Reader records that command. A rejection writes an audit row and does not publish.
 
 Records use a CloudEvents-style envelope: `id`, `type`, `source`, `time`, `data`. Samples and a JSON schema live in `contracts/events/`. Publisher and Projector bind one `Kafka` section. Locally that is `BootstrapServers` `localhost:19092` and `SecurityProtocol` `Plaintext`. A hosted Event Hubs endpoint uses the same keys with `SaslSsl`; `SaslPassword` stays outside the repo. The Projector consumes in group `opsbound-inventory` and skips an event id already stored in `ProcessedEvents`. Low stock is published when on-hand quantity crosses below 10. A record that still fails after 5 attempts is published to `ops.dlq.v1`. See [projection rules](projection-rules.md) and [stock projection](diagrams/stock-projection.md).
 
