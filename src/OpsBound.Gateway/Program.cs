@@ -16,6 +16,7 @@ builder.Services.AddOpsBoundAgent(builder.Configuration);
 builder.Services.RemoveAll<IAgentCommandPublisher>();
 builder.Services.AddSingleton<IAgentCommandPublisher, KafkaAgentCommandPublisher>();
 builder.Services.AddScoped<OpsLists>();
+builder.Services.AddSingleton<DemoBurstPublisher>();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<OpsBoundDbContext>();
 
@@ -48,6 +49,40 @@ app.MapGet("/exceptions", async (OpsLists lists, int? take, CancellationToken ca
 
 app.MapGet("/audit", async (OpsLists lists, int? take, CancellationToken cancellationToken) =>
     Results.Ok(await lists.ListAuditAsync(take, cancellationToken)));
+app.MapPost("/demo/burst", async (DemoBurstPublisher burst, CancellationToken cancellationToken) =>
+{
+    try
+    {
+        var count = await burst.PublishAsync(cancellationToken);
+
+        return Results.Ok(new
+        {
+            count,
+            storeId = DemoBurstPublisher.StoreId,
+            sku = DemoBurstPublisher.Sku,
+            qty = DemoBurstPublisher.SaleQty,
+        });
+    }
+    catch (Exception)
+    {
+        return Results.Problem(
+            "The POS burst was not published. Redpanda must be running on localhost:19092.",
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+});
+app.MapPost("/demo/reorder", async (ReorderProposal reorder, CancellationToken cancellationToken) =>
+{
+    try
+    {
+        var result = await reorder.ProposeAsync(cancellationToken);
+
+        return Results.Content(result.OutputJson, "application/json");
+    }
+    catch (InvalidOperationException exception)
+    {
+        return Results.BadRequest(new { error = exception.Message });
+    }
+});
 
 app.MapPost("/approvals/{id:guid}", async (
     Guid id,

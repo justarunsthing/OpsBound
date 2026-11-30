@@ -5,9 +5,21 @@
 <h1>Exceptions</h1>
 <p class="lede">Open rows only, newest first. The Projector writes one when a stock count crosses below 10.</p>
 
+<section class="panel">
+    <p class="actions">
+        <button class="primary" type="button" @onclick="BurstAsync" disabled="@busy">Run a POS burst</button>
+        <button type="button" @onclick="ProposeAsync" disabled="@busy">Propose a reorder</button>
+    </p>
+    <p class="meta">The burst publishes two sales of 20 for SKU-100 at STORE-01. Leave the Projector running, then propose a reorder. It stays pending until someone approves it.</p>
+</section>
+
 @if (!string.IsNullOrWhiteSpace(error))
 {
     <p class="alert" role="alert">@error</p>
+}
+@if (!string.IsNullOrWhiteSpace(notice))
+{
+    <p class="notice">@notice</p>
 }
 
 @if (items is null)
@@ -51,8 +63,15 @@ else
 
     private List<ExceptionItem>? items;
     private string? error;
+    private string? notice;
+    private bool busy;
 
     protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
     {
         try
         {
@@ -62,6 +81,47 @@ else
         {
             items = [];
             error = exception.Message;
+        }
+    }
+
+    private async Task BurstAsync()
+    {
+        error = null;
+        notice = null;
+        busy = true;
+        try
+        {
+            var burst = await Gateway.BurstAsync(CancellationToken.None);
+            notice = $"Published {burst.Count} sales of {burst.Qty} for {burst.Sku} at {burst.StoreId}. Leave the Projector running, then refresh.";
+            await LoadAsync();
+        }
+        catch (Exception exception) when (exception is GatewayUnavailableException or GatewayRejectedException)
+        {
+            error = exception.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task ProposeAsync()
+    {
+        error = null;
+        notice = null;
+        busy = true;
+        try
+        {
+            var reorder = await Gateway.ProposeReorderAsync(CancellationToken.None);
+            notice = $"A {reorder.Type} is {reorder.Status}. Open Approvals to decide it. Nothing is ordered until then.";
+        }
+        catch (Exception exception) when (exception is GatewayUnavailableException or GatewayRejectedException)
+        {
+            error = exception.Message;
+        }
+        finally
+        {
+            busy = false;
         }
     }
 }

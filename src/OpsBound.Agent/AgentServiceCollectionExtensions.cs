@@ -25,6 +25,7 @@ public static class AgentServiceCollectionExtensions
         services.AddSingleton<IAgentCommandPublisher, IdleCommandPublisher>();
         services.AddScoped<DraftToolExecutor>();
         services.AddScoped<ApprovalDecider>();
+        services.AddScoped<ReorderProposal>();
         services.AddSingleton<IChatModel, MockChatModel>();
         services.AddScoped<ChatSession>();
 

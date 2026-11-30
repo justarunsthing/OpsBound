@@ -60,6 +60,33 @@ public sealed class AuditItem
     public DateTimeOffset CreatedAt { get; set; }
 }
 
+public sealed class BurstResult
+{
+    public int Count { get; set; }
+
+    public string StoreId { get; set; } = "";
+
+    public string Sku { get; set; } = "";
+
+    public int Qty { get; set; }
+}
+
+public sealed class ReorderResult
+{
+    public Guid ApprovalId { get; set; }
+
+    public string Status { get; set; } = "";
+
+    public string Type { get; set; } = "";
+}
+
+public sealed class GatewayError
+{
+    public string? Error { get; set; }
+
+    public string? Detail { get; set; }
+}
+
 public static class ShopTime
 {
     public static string Format(DateTimeOffset value)

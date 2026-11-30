@@ -42,6 +42,16 @@ public sealed class GatewayClient(HttpClient http)
         return ReadAsync<List<AuditItem>>(http.GetAsync("audit", cancellationToken), cancellationToken);
     }
 
+    public Task<BurstResult> BurstAsync(CancellationToken cancellationToken)
+    {
+        return ReadAsync<BurstResult>(http.PostAsync("demo/burst", content: null, cancellationToken), cancellationToken);
+    }
+
+    public Task<ReorderResult> ProposeReorderAsync(CancellationToken cancellationToken)
+    {
+        return ReadAsync<ReorderResult>(http.PostAsync("demo/reorder", content: null, cancellationToken), cancellationToken);
+    }
+
     private static async Task<T> ReadAsync<T>(Task<HttpResponseMessage> request, CancellationToken cancellationToken)
     {
         HttpResponseMessage response;
@@ -63,7 +73,26 @@ public sealed class GatewayClient(HttpClient http)
 
             if (!response.IsSuccessStatusCode)
             {
-                throw new GatewayRejectedException($"Gateway returned {(int)response.StatusCode}.");
+                var message = $"Gateway returned {(int)response.StatusCode}.";
+                
+                try
+                {
+                    var problem = await response.Content.ReadFromJsonAsync<GatewayError>(Json, cancellationToken);
+                    
+                    if (!string.IsNullOrWhiteSpace(problem?.Error))
+                    {
+                        message = problem.Error;
+                    }
+                    else if (!string.IsNullOrWhiteSpace(problem?.Detail))
+                    {
+                        message = problem.Detail;
+                    }
+                }
+                catch (JsonException)
+                {
+                }
+
+                throw new GatewayRejectedException(message);
             }
 
             var body = await response.Content.ReadFromJsonAsync<T>(Json, cancellationToken);

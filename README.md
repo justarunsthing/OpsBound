@@ -98,7 +98,7 @@ Invoke-RestMethod "http://localhost:5092/dev/policies/search?q=which customer is
 Invoke-RestMethod -Method Post http://localhost:5092/chat -ContentType "application/json" -Body '{"message":"Draft a chase email for the overdue Harbour Market invoice"}'
 ```
 
-`GET /approvals` lists pending drafts. `POST /approvals/{id}` records the decision. `Approved` publishes one `ops.agent.command` record. `Rejected` writes an audit row and publishes nothing. Redpanda must be up for an approval to publish. Nothing reads that topic yet. `GET /exceptions` lists open exception rows, newest first. `GET /audit` lists audit rows from oldest to newest. Optional `take` caps either list. The default is 50 and the cap is 200.
+`GET /approvals` lists pending drafts. `POST /approvals/{id}` records the decision. `Approved` publishes one `ops.agent.command` record. `Rejected` writes an audit row and publishes nothing. Redpanda must be up for an approval to publish. Nothing reads that topic yet. `GET /exceptions` lists open exception rows, newest first. On the Exceptions page, **Run a POS burst** publishes two sales of 20 for `SKU-100` at `STORE-01`. **Propose a reorder** drafts enough units to bring that count back to 10, and only after the Projector has taken it below 10. The draft stays pending until it is approved. `GET /audit` lists audit rows from oldest to newest. Optional `take` caps either list. The default is 50 and the cap is 200.
 
 ```powershell
 Invoke-RestMethod http://localhost:5092/approvals
