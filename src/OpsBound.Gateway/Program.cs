@@ -15,6 +15,7 @@ builder.Services.AddOpsBoundRag(builder.Configuration);
 builder.Services.AddOpsBoundAgent(builder.Configuration);
 builder.Services.RemoveAll<IAgentCommandPublisher>();
 builder.Services.AddSingleton<IAgentCommandPublisher, KafkaAgentCommandPublisher>();
+builder.Services.AddScoped<OpsLists>();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<OpsBoundDbContext>();
 
@@ -41,6 +42,12 @@ app.MapPost("/chat", async (ChatMessageRequest request, ChatSession chat, Cancel
 });
 app.MapGet("/approvals", async (ApprovalDecider approvals, CancellationToken cancellationToken) =>
     Results.Ok(await approvals.ListPendingAsync(cancellationToken)));
+
+app.MapGet("/exceptions", async (OpsLists lists, int? take, CancellationToken cancellationToken) =>
+    Results.Ok(await lists.ListOpenExceptionsAsync(take, cancellationToken)));
+
+app.MapGet("/audit", async (OpsLists lists, int? take, CancellationToken cancellationToken) =>
+    Results.Ok(await lists.ListAuditAsync(take, cancellationToken)));
 
 app.MapPost("/approvals/{id:guid}", async (
     Guid id,

@@ -9,7 +9,7 @@ Two things are stand-ins on purpose. Shop records come from Mock Business Centra
 ```mermaid
 flowchart TB
   caller["Caller: PowerShell today. Blazor Web calls nothing yet"]
-  gateway["Gateway :5092. Health, chat, approvals, policy ingest and search"]
+  gateway["Gateway :5092. Health, chat, approvals, exceptions, audit, policy ingest and search"]
   agent["Agent. Allow-list, read tools, drafts, mock chat, approval decision"]
   rag["Rag. Split a policy on headings, embed each chunk, search the nearest"]
   mockbc["Mock Business Central :5242. In-memory customers, invoices, stock, orders"]

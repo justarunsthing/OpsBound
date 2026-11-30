@@ -98,10 +98,12 @@ Invoke-RestMethod "http://localhost:5092/dev/policies/search?q=which customer is
 Invoke-RestMethod -Method Post http://localhost:5092/chat -ContentType "application/json" -Body '{"message":"Draft a chase email for the overdue Harbour Market invoice"}'
 ```
 
-`GET /approvals` lists pending drafts. `POST /approvals/{id}` records the decision. `Approved` publishes one `ops.agent.command` record. `Rejected` writes an audit row and publishes nothing. Redpanda must be up for an approval to publish. Nothing reads that topic yet.
+`GET /approvals` lists pending drafts. `POST /approvals/{id}` records the decision. `Approved` publishes one `ops.agent.command` record. `Rejected` writes an audit row and publishes nothing. Redpanda must be up for an approval to publish. Nothing reads that topic yet. `GET /exceptions` lists open exception rows, newest first. `GET /audit` lists audit rows from oldest to newest. Optional `take` caps either list. The default is 50 and the cap is 200.
 
 ```powershell
 Invoke-RestMethod http://localhost:5092/approvals
+Invoke-RestMethod http://localhost:5092/exceptions
+Invoke-RestMethod http://localhost:5092/audit
 Invoke-RestMethod -Method Post http://localhost:5092/approvals/APPROVAL-ID -ContentType "application/json" -Body '{"status":"Approved","decidedBy":"manager"}'
 ```
 
