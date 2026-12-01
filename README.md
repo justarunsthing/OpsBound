@@ -98,7 +98,7 @@ dotnet user-secrets set "AzureOpenAI:ApiKey" "<key>" --project src/OpsBound.Web
 dotnet user-secrets set "AzureOpenAI:Deployment" "text-embedding-3-small" --project src/OpsBound.Web
 ```
 
-With the console running in Development, ingest the policies and search them. Postgres must be up. The same file ingested again replaces its chunks instead of adding a second copy.
+With the console running in Development, ingest the policies and search them. Postgres must be up. The same file ingested again replaces its chunks instead of adding a second copy. `POST /dev/reset` clears the demo tables when `Demo:ResetKey` is set and the request header `X-Demo-Reset` matches it. An empty key makes that route return 404. The call does not delete Kafka records. The Projector keeps its offset, so a later `seed` appends the three seed envelopes and applies them onto the empty stock tables.
 
 ```powershell
 Invoke-RestMethod -Method Post http://localhost:5087/dev/policies/ingest

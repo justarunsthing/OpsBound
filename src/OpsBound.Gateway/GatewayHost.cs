@@ -19,6 +19,7 @@ public static class GatewayHost
         builder.Services.AddSingleton<IAgentCommandPublisher, KafkaAgentCommandPublisher>();
         builder.Services.AddScoped<OpsLists>();
         builder.Services.AddSingleton<DemoBurstPublisher>();
+        builder.Services.AddScoped<DemoReset>();
         builder.Services.AddSingleton<OpsStatusReader>();
         builder.Services.AddHealthChecks()
             .AddDbContextCheck<OpsBoundDbContext>();
@@ -134,6 +135,25 @@ public static class GatewayHost
                 var files = await index.IngestDirectoryAsync(path, cancellationToken);
 
                 return Results.Ok(new { directory = path, files });
+            });
+
+            app.MapPost("/dev/reset", async (HttpRequest request, DemoReset reset, IConfiguration configuration, CancellationToken cancellationToken) =>
+            {
+                var expected = configuration[DemoResetGate.KeyName];
+                
+                if (!DemoResetGate.IsConfigured(expected))
+                {
+                    return Results.NotFound();
+                }
+
+                var given = request.Headers[DemoResetGate.HeaderName].ToString();
+                
+                if (!DemoResetGate.Allows(expected, given))
+                {
+                    return Results.Unauthorized();
+                }
+
+                return Results.Ok(await reset.ClearAsync(cancellationToken));
             });
 
             app.MapGet("/dev/policies/search", async (PolicyIndex index, string? q, int? take, CancellationToken cancellationToken) =>
