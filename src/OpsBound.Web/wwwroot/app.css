@@ -151,6 +151,14 @@ code {
     box-shadow: var(--shadow);
 }
 
+.exceptions-actions {
+    margin-bottom: 1.15rem;
+}
+
+.exceptions-actions .actions {
+    margin-bottom: 0.85rem;
+}
+
 .composer label {
     display: block;
     font-size: 0.82rem;
@@ -225,6 +233,10 @@ button:disabled {
 .notice {
     background: var(--accent-soft);
     color: #0b5344;
+}
+
+.exceptions-notice {
+    margin: 0 0 1.15rem;
 }
 
 .empty {

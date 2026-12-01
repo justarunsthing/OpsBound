@@ -5,12 +5,12 @@
 <h1>Exceptions</h1>
 <p class="lede">Open rows only, newest first. The Projector writes one when a stock count crosses below 10.</p>
 
-<section class="panel">
+<section class="panel exceptions-actions">
     <p class="actions">
         <button class="primary" type="button" @onclick="BurstAsync" disabled="@busy">Run a POS burst</button>
         <button type="button" @onclick="ProposeAsync" disabled="@busy">Propose a reorder</button>
     </p>
-    <p class="meta">The burst publishes two sales of 20 for SKU-100 at STORE-01. Leave the Projector running, then propose a reorder. It stays pending until someone approves it.</p>
+    <p class="meta">The burst publishes two sales of 20 for SKU-100 at STORE-01. Propose a reorder after the row appears. It stays pending until someone approves it.</p>
 </section>
 
 @if (!string.IsNullOrWhiteSpace(error))
@@ -19,7 +19,7 @@
 }
 @if (!string.IsNullOrWhiteSpace(notice))
 {
-    <p class="notice">@notice</p>
+    <p class="notice exceptions-notice">@notice</p>
 }
 
 @if (items is null)
@@ -92,7 +92,7 @@ else
         try
         {
             var burst = await Gateway.BurstAsync(CancellationToken.None);
-            notice = $"Published {burst.Count} sales of {burst.Qty} for {burst.Sku} at {burst.StoreId}. Leave the Projector running, then refresh.";
+            notice = $"Published {burst.Count} sales of {burst.Qty} for {burst.Sku} at {burst.StoreId}.";
             await LoadAsync();
         }
         catch (Exception exception) when (exception is GatewayUnavailableException or GatewayRejectedException)
