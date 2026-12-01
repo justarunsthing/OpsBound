@@ -8,6 +8,13 @@
     <UserSecretsId>a7c3e4f1-2b58-4d6e-9a10-8f0c6b2d4e71</UserSecretsId>
   </PropertyGroup>
 
+  <Target Name="KeepWebAppSettings" BeforeTargets="_HandleFileConflictsForPublish">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+        Condition="$([System.String]::Copy('%(RelativePath)').StartsWith('appsettings')) AND !$([System.String]::Copy('%(FullPath)').Contains('OpsBound.Web'))" />
+    </ItemGroup>
+  </Target>
+
   <ItemGroup>
     <ProjectReference Include="..\OpsBound.CommandReader\OpsBound.CommandReader.csproj" Aliases="CommandReader" />
     <ProjectReference Include="..\OpsBound.Contracts\OpsBound.Contracts.csproj" />
