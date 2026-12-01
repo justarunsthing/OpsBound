@@ -8,9 +8,8 @@
 <section class="panel exceptions-actions">
     <p class="actions">
         <button class="primary" type="button" @onclick="BurstAsync" disabled="@busy">Run a POS burst</button>
-        <button type="button" @onclick="ProposeAsync" disabled="@busy">Propose a reorder</button>
     </p>
-    <p class="meta">The burst publishes two sales of 20 for SKU-100 at STORE-01. Propose a reorder after the row appears. It stays pending until someone approves it.</p>
+    <p class="meta">The burst publishes two sales of 20 for SKU-100 at STORE-01. When the count crosses below 10, the row appears with Propose a reorder. That draft stays pending until someone approves it.</p>
 </section>
 
 @if (!string.IsNullOrWhiteSpace(error))
@@ -28,7 +27,7 @@
 }
 else if (items.Count == 0)
 {
-    <p class="empty">No open exceptions. Run a POS or stock burst with the Projector running, and cross a count below 10.</p>
+    <p class="empty">No open exceptions.</p>
 }
 else
 {
@@ -40,6 +39,7 @@ else
                 <th>Type</th>
                 <th>SKU</th>
                 <th>Source event</th>
+                <th></th>
             </tr>
         </thead>
         <tbody>
@@ -50,6 +50,9 @@ else
                     <td>@item.Type</td>
                     <td>@(item.Sku ?? "")</td>
                     <td>@(item.SourceEventId ?? "")</td>
+                    <td class="row-action">
+                        <button type="button" @onclick="ProposeAsync" disabled="@busy">Propose a reorder</button>
+                    </td>
                 </tr>
             }
         </tbody>
@@ -94,8 +97,10 @@ else
         try
         {
             var burst = await Gateway.BurstAsync(CancellationToken.None);
-            notice = $"Published {burst.Count} sales of {burst.Qty} for {burst.Sku} at {burst.StoreId}.";
-            await LoadAsync();
+            var ready = await WaitForRowAsync();
+            notice = ready
+                ? $"Published {burst.Count} sales of {burst.Qty} for {burst.Sku} at {burst.StoreId}. The count crossed below 10. Propose a reorder on the row."
+                : $"Published {burst.Count} sales of {burst.Qty} for {burst.Sku} at {burst.StoreId}. The row appears when the count crosses below 10. Refresh if it is not here yet.";
         }
         catch (Exception exception) when (exception is GatewayUnavailableException or GatewayRejectedException)
         {
@@ -105,6 +110,23 @@ else
         {
             busy = false;
         }
+    }
+
+    private async Task<bool> WaitForRowAsync()
+    {
+        for (var attempt = 0; attempt < 20; attempt++)
+        {
+            await LoadAsync();
+
+            if (items is { Count: > 0 })
+            {
+                return true;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(500));
+        }
+
+        return false;
     }
 
     private async Task ProposeAsync()
