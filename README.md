@@ -22,14 +22,14 @@ On the question path, chat searches four policy files, cites the files it used, 
 
 On the stock path, a sale is an event. The projector applies it once to a stock count. An exception appears only when the count crosses from 10 or more to below 10. A reorder drafted from that row also waits for approval. It does not post an order and it does not change the count.
 
-Shop records are a mock Business Central API, not a tenant. The chat model is a script for one question, and the policy vectors are built from the words in each chunk until an Azure OpenAI key is set. Postgres, the Kafka log, the allow-list, the approval row, and the audit trail are the real path.
+Shop records are a mock Business Central API, not a tenant. The chat model is a script for one question. Azure OpenAI is being worked on for this chat. Policy vectors are built from the words in each chunk until an Azure OpenAI key is set. Postgres, the Kafka log, the allow-list, the approval row, and the audit trail are the real path.
 
 ## Walk through it
 
 Open the site and use **Reset the demo** before the first step. Confirm in the dialog. That clears chat, approvals, exceptions, audit, and stock, then loads the four policies and sets `SKU-100` to 22 and `SKU-200` to 80 at `STORE-01`. Decisions on this console are stored as `manager`.
 
 1. **Reset.** Start from that ready slate. Policies are loaded, so a citation can name a file. Stock is the count the burst subtracts from.
-2. **Chat.** Use the Harbour Market question, then Send. The reply names the policy files and customer `CUST-1001`, invoice `INV-2001`. The email is not sent. Any other sentence gets a short reply and no draft.
+2. **Chat.** Azure OpenAI is being worked on, so use the Harbour Market question, then Send. The reply names the policy files and customer `CUST-1001`, invoice `INV-2001`. The email is not sent. Any other sentence gets a short reply and no draft.
 3. **Approvals, then Audit.** Approve publishes one command. The command reader records it once. Reject publishes nothing. Audit shows the citation, the decision, and `command.applied`, oldest first.
 4. **Exceptions.** Run a POS burst. Two sales of 20 for `SKU-100` at `STORE-01`. The count crosses from 22 to 2, so one low-stock row appears. The second sale is already below 10, so it does not add another row. Propose a reorder drafts enough units to return the count to 10. That draft stays pending until someone approves it.
 
@@ -60,8 +60,8 @@ flowchart TB
 | Layer | What it does | What stands in today |
 | --- | --- | --- |
 | Web | The process to run. Blazor pages, ops API, mock shop routes, both consumers. Migrates Postgres on startup | Loopback HTTP when `Gateway:BaseUrl` and `MockBc:BaseUrl` are empty |
-| Gateway | The ops routes the console maps. Still starts alone on port 5092 | Azure OpenAI chat is not connected |
-| Agent | Eight allowed tools. Reads do not change anything. Drafts insert one `Pending` approval | `MockChatModel` answers one scripted question |
+| Gateway | The ops routes the console maps. Still starts alone on port 5092 | Azure OpenAI chat is being worked on |
+| Agent | Eight allowed tools. Reads do not change anything. Drafts insert one `Pending` approval | `MockChatModel` answers one scripted question while Azure OpenAI chat is being worked on |
 | Rag | One chunk per heading. 1536 numbers per chunk. Search returns the file name and the text | `MockEmbedder` while the Azure key is blank |
 | Mock Business Central | Company `opsbound`: customers, invoices, items, orders. Served by the console at `/api/v2.0` | Fixed seed. No tenant and no licence. The project still starts alone on port 5242 |
 | Persistence | Conversations, messages, tool calls, approvals, audit, projected stock, exceptions, documents, chunks | Local Compose Postgres on port 5433. The hosted site uses Neon |
@@ -105,7 +105,7 @@ sequenceDiagram
   CommandReader->>Postgres: command.applied, once
 ```
 
-A rejection writes the audit row and does not publish. A second decision on the same row is refused. The email is not sent. The scripted question is `Draft a chase email for the overdue Harbour Market invoice`.
+A rejection writes the audit row and does not publish. A second decision on the same row is refused. The email is not sent. The scripted question is `Draft a chase email for the overdue Harbour Market invoice`. Azure OpenAI is being worked on for this chat.
 
 ## Sequence: sale to exception
 

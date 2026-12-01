@@ -399,6 +399,29 @@ button:disabled {
     cursor: default;
 }
 
+button.is-waiting {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    cursor: wait;
+    opacity: 1;
+}
+
+.spinner {
+    width: 0.85rem;
+    height: 0.85rem;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
 .primary {
     background: var(--accent);
     border-color: var(--accent);

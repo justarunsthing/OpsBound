@@ -3,14 +3,24 @@
 <PageTitle>Chat</PageTitle>
 
 <h1>Chat</h1>
-<p class="lede">The mock model answers one question. Any other sentence gets a short reply.</p>
+<p class="lede">This chat answers one scripted question. Any other sentence gets a short reply. Azure OpenAI is being worked on.</p>
 
 <section class="panel composer">
     <label for="question">Question</label>
     <textarea id="question" rows="3" @bind="question" @bind:event="oninput"></textarea>
     <p class="actions">
         <button type="button" @onclick="UseHarbourQuestion">Use the Harbour Market question</button>
-        <button class="primary" type="button" @onclick="SendAsync" disabled="@busy">Send</button>
+        <button class="primary @(busy ? "is-waiting" : null)" type="button" @onclick="SendAsync" disabled="@busy" aria-busy="@busy">
+            @if (busy)
+            {
+                <span class="spinner" aria-hidden="true"></span>
+                <span>Sending…</span>
+            }
+            else
+            {
+                <span>Send</span>
+            }
+        </button>
     </p>
 </section>
 
