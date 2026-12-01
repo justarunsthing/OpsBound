@@ -13,19 +13,6 @@
 
 <p class="lede home-lede">A shop-operations console. A question about an overdue invoice, or a sale that drops the stock, does not become an email or a purchase order by itself. Shop records are a mock Business Central API, not a tenant. The chat model is a script for the Harbour Market invoice. Azure OpenAI is being worked on for this chat. Policy vectors are built from the words in each chunk.</p>
 
-<div class="story">
-    <section class="panel">
-        <h2>The problem</h2>
-        <p>A person asks about an overdue invoice. Someone else rings up a sale that takes a shelf count from a safe level to below 10. Either one can turn into a message sent, or an order placed, before anyone has agreed.</p>
-        <p>The answer has to cite the written policy. A person has to decide. Until then, nothing is sent and nothing is ordered.</p>
-    </section>
-    <section class="panel">
-        <h2>How it is solved</h2>
-        <p>One process serves the pages, the ops API, and both workers. On the question path, chat searches four policy files, cites the files it used, and leaves one draft waiting. Approve writes one command to Kafka. The command reader records that command once. Reject writes an audit row and publishes nothing.</p>
-        <p>On the stock path, a sale is an event. The projector applies it once to a stock count. An exception appears only when the count crosses from 10 or more to below 10. A reorder drafted from that row also waits for approval. It does not post an order and it does not change the count.</p>
-    </section>
-</div>
-
 <section class="walk">
     <div class="walk-head">
         <h2>Walkthrough</h2>
