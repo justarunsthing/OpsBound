@@ -35,33 +35,15 @@ else
                 </div>
                 <p class="proposal">@Proposal(item.PayloadJson)</p>
                 <div class="actions">
-                    <button class="primary @(IsPending(item.Id, "Approved") ? "is-waiting" : null)" type="button" @onclick='() => DecideAsync(item.Id, "Approved")' disabled="@busy" aria-busy="@IsPending(item.Id, "Approved")">
-                        @if (IsPending(item.Id, "Approved"))
-                        {
-                            <span class="spinner" aria-hidden="true"></span>
-                            <span>Approving…</span>
-                        }
-                        else
-                        {
-                            <span>Approve</span>
-                        }
-                    </button>
-                    <button class="danger @(IsPending(item.Id, "Rejected") ? "is-waiting" : null)" type="button" @onclick='() => DecideAsync(item.Id, "Rejected")' disabled="@busy" aria-busy="@IsPending(item.Id, "Rejected")">
-                        @if (IsPending(item.Id, "Rejected"))
-                        {
-                            <span class="spinner" aria-hidden="true"></span>
-                            <span>Rejecting…</span>
-                        }
-                        else
-                        {
-                            <span>Reject</span>
-                        }
-                    </button>
+                    <button class="primary" type="button" @onclick='() => DecideAsync(item.Id, "Approved")' disabled="@busy">Approve</button>
+                    <button class="danger" type="button" @onclick='() => DecideAsync(item.Id, "Rejected")' disabled="@busy">Reject</button>
                 </div>
             </article>
         }
     </div>
 }
+
+<LoadingOverlay Visible="busy" />
 
 @code {
     [Inject]
@@ -74,8 +56,6 @@ else
     private string? error;
     private string? notice;
     private bool busy;
-    private Guid? pendingId;
-    private string? pendingStatus;
 
     protected override async Task OnInitializedAsync()
     {
@@ -101,8 +81,6 @@ else
         notice = null;
         error = null;
         busy = true;
-        pendingId = id;
-        pendingStatus = status;
         try
         {
             await Gateway.DecideAsync(id, status, Operator.Name, CancellationToken.None);
@@ -118,12 +96,8 @@ else
         finally
         {
             busy = false;
-            pendingId = null;
-            pendingStatus = null;
         }
     }
-
-    private bool IsPending(Guid id, string status) => pendingId == id && pendingStatus == status;
 
     private static string Proposal(string payloadJson)
     {

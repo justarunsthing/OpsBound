@@ -1,0 +1,14 @@
+@if (Visible)
+{
+    <div class="loading-overlay" role="status" aria-live="polite" aria-label="Loading">
+        <div class="loading-panel">
+            <span class="spinner" aria-hidden="true"></span>
+            <p>Loading</p>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public bool Visible { get; set; }
+}

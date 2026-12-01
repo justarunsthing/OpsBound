@@ -52,21 +52,13 @@
             }
             <div class="actions">
                 <button type="button" @onclick="CloseReset" disabled="@_resetBusy">Cancel</button>
-                <button type="button" class="danger @(_resetBusy ? "is-waiting" : null)" @onclick="ConfirmReset" disabled="@_resetBusy" aria-busy="@_resetBusy">
-                    @if (_resetBusy)
-                    {
-                        <span class="spinner" aria-hidden="true"></span>
-                        <span>Resetting…</span>
-                    }
-                    else
-                    {
-                        <span>Reset</span>
-                    }
-                </button>
+                <button type="button" class="danger" @onclick="ConfirmReset" disabled="@_resetBusy">Reset</button>
             </div>
         </div>
     </div>
 }
+
+<LoadingOverlay Visible="_resetBusy" />
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.

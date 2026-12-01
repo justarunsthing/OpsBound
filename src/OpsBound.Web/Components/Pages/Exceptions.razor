@@ -7,28 +7,8 @@
 
 <section class="panel exceptions-actions">
     <p class="actions">
-        <button class="primary @(IsPending("burst") ? "is-waiting" : null)" type="button" @onclick="BurstAsync" disabled="@busy" aria-busy="@IsPending("burst")">
-            @if (IsPending("burst"))
-            {
-                <span class="spinner" aria-hidden="true"></span>
-                <span>Publishing…</span>
-            }
-            else
-            {
-                <span>Run a POS burst</span>
-            }
-        </button>
-        <button class="@(IsPending("reorder") ? "is-waiting" : null)" type="button" @onclick="ProposeAsync" disabled="@busy" aria-busy="@IsPending("reorder")">
-            @if (IsPending("reorder"))
-            {
-                <span class="spinner" aria-hidden="true"></span>
-                <span>Drafting…</span>
-            }
-            else
-            {
-                <span>Propose a reorder</span>
-            }
-        </button>
+        <button class="primary" type="button" @onclick="BurstAsync" disabled="@busy">Run a POS burst</button>
+        <button type="button" @onclick="ProposeAsync" disabled="@busy">Propose a reorder</button>
     </p>
     <p class="meta">The burst publishes two sales of 20 for SKU-100 at STORE-01. Propose a reorder after the row appears. It stays pending until someone approves it.</p>
 </section>
@@ -77,6 +57,8 @@ else
     </div>
 }
 
+<LoadingOverlay Visible="busy" />
+
 @code {
     [Inject]
     private GatewayClient Gateway { get; set; } = default!;
@@ -85,7 +67,6 @@ else
     private string? error;
     private string? notice;
     private bool busy;
-    private string? pendingAction;
 
     protected override async Task OnInitializedAsync()
     {
@@ -110,7 +91,6 @@ else
         error = null;
         notice = null;
         busy = true;
-        pendingAction = "burst";
         try
         {
             var burst = await Gateway.BurstAsync(CancellationToken.None);
@@ -124,7 +104,6 @@ else
         finally
         {
             busy = false;
-            pendingAction = null;
         }
     }
 
@@ -133,7 +112,6 @@ else
         error = null;
         notice = null;
         busy = true;
-        pendingAction = "reorder";
         try
         {
             var reorder = await Gateway.ProposeReorderAsync(CancellationToken.None);
@@ -146,9 +124,6 @@ else
         finally
         {
             busy = false;
-            pendingAction = null;
         }
     }
-
-    private bool IsPending(string action) => pendingAction == action;
 }
