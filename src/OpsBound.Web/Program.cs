@@ -49,6 +49,7 @@ if (string.IsNullOrWhiteSpace(builder.Configuration["MockBc:BaseUrl"]))
     });
 }
 
+builder.Services.AddScoped<DemoSiteReset>();
 builder.Services.AddSingleton(new ConsoleOperator(
     builder.Configuration["Ops:DecidedBy"],
     builder.Configuration["Ops:Role"]));

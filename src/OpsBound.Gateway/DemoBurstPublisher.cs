@@ -66,6 +66,90 @@ public sealed class DemoBurstPublisher : IDisposable
         return Count;
     }
 
+    public async Task PublishSeedAsync(CancellationToken cancellationToken)
+    {
+        var time = BritishTime.Now(_time);
+        var producer = Producer();
+
+        await ProduceAsync(
+            producer,
+            KafkaTopics.RetailInventory,
+            "SKU-100",
+            new EventEnvelope<InventoryAdjustmentData>
+            {
+                Id = "evt-inv-seed-sku-100",
+                Type = EventTypes.InventoryAdjusted,
+                Source = "opsbound://gateway",
+                Time = time,
+                Data = new InventoryAdjustmentData
+                {
+                    StoreId = StoreId,
+                    Sku = "SKU-100",
+                    QtyDelta = 24,
+                    Reason = "receipt",
+                },
+            },
+            cancellationToken);
+
+        await ProduceAsync(
+            producer,
+            KafkaTopics.RetailInventory,
+            "SKU-200",
+            new EventEnvelope<InventoryAdjustmentData>
+            {
+                Id = "evt-inv-seed-sku-200",
+                Type = EventTypes.InventoryAdjusted,
+                Source = "opsbound://gateway",
+                Time = time,
+                Data = new InventoryAdjustmentData
+                {
+                    StoreId = StoreId,
+                    Sku = "SKU-200",
+                    QtyDelta = 80,
+                    Reason = "receipt",
+                },
+            },
+            cancellationToken);
+
+        await ProduceAsync(
+            producer,
+            KafkaTopics.RetailPos,
+            $"{StoreId}:{Sku}",
+            new EventEnvelope<PosSaleData>
+            {
+                Id = "evt-pos-seed-so-1001",
+                Type = EventTypes.PosSale,
+                Source = "opsbound://gateway",
+                Time = time,
+                Data = new PosSaleData
+                {
+                    StoreId = StoreId,
+                    Sku = Sku,
+                    Qty = 2,
+                    OrderId = "SO-1001",
+                    LineType = "sale",
+                },
+            },
+            cancellationToken);
+    }
+
+    private static Task ProduceAsync<TData>(
+        IProducer<string, string> producer,
+        string topic,
+        string key,
+        EventEnvelope<TData> envelope,
+        CancellationToken cancellationToken)
+    {
+        return producer.ProduceAsync(
+            topic,
+            new Message<string, string>
+            {
+                Key = key,
+                Value = JsonSerializer.Serialize(envelope, Json),
+            },
+            cancellationToken);
+    }
+
     public void Dispose()
     {
         if (_producer is null)

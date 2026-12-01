@@ -1,5 +1,7 @@
 ﻿@inherits LayoutComponentBase
 @inject ConsoleOperator Operator
+@inject DemoSiteReset SiteReset
+@inject NavigationManager Navigation
 
 <div class="shell">
     <aside class="rail">
@@ -14,14 +16,84 @@
             <NavLink href="audit">Audit</NavLink>
             <NavLink href="ops">Ops</NavLink>
         </nav>
+        <div class="rail-reset">
+            <button type="button" class="rail-reset-button" @onclick="OpenReset">Reset</button>
+        </div>
     </aside>
     <main class="page">
         @Body
     </main>
 </div>
 
+@if (_resetOpen)
+{
+    <div class="modal-backdrop">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+            <h2 id="reset-title">Reset the demo</h2>
+            <p>This resets the demo. Chat, approvals, exceptions, audit, and stock are cleared. The four policies are loaded again, and stock returns to SKU-100 at 22 and SKU-200 at 80.</p>
+            @if (_resetError is not null)
+            {
+                <p class="alert">@_resetError</p>
+            }
+            <div class="actions">
+                <button type="button" @onclick="CloseReset" disabled="@_resetBusy">Cancel</button>
+                <button type="button" class="danger" @onclick="ConfirmReset" disabled="@_resetBusy">@(_resetBusy ? "Resetting…" : "Reset")</button>
+            </div>
+        </div>
+    </div>
+}
+
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.
     <a href="." class="reload">Reload</a>
     <span class="dismiss">Dismiss</span>
 </div>
+
+@code {
+    private bool _resetOpen;
+    private bool _resetBusy;
+    private string? _resetError;
+
+    private void OpenReset()
+    {
+        _resetError = null;
+        _resetOpen = true;
+    }
+
+    private void CloseReset()
+    {
+        if (_resetBusy)
+        {
+            return;
+        }
+
+        _resetOpen = false;
+    }
+
+    private async Task ConfirmReset()
+    {
+        _resetBusy = true;
+        _resetError = null;
+
+        try
+        {
+            var result = await SiteReset.PrepareAsync(CancellationToken.None);
+
+            if (!result.StockReady)
+            {
+                _resetError = "Policies are loaded. Stock has not reached 22 and 80 yet. Refresh Ops in a moment.";
+                return;
+            }
+
+            Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
+        }
+        catch (Exception)
+        {
+            _resetError = "The tables were cleared, but the stock seed was not published.";
+        }
+        finally
+        {
+            _resetBusy = false;
+        }
+    }
+}

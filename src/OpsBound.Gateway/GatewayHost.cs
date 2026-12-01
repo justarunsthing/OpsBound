@@ -20,6 +20,7 @@ public static class GatewayHost
         builder.Services.AddScoped<OpsLists>();
         builder.Services.AddSingleton<DemoBurstPublisher>();
         builder.Services.AddScoped<DemoReset>();
+        builder.Services.AddScoped<DemoSetup>();
         builder.Services.AddSingleton<OpsStatusReader>();
         builder.Services.AddHealthChecks()
             .AddDbContextCheck<OpsBoundDbContext>();
@@ -142,18 +143,9 @@ public static class GatewayHost
 
             app.MapPost("/dev/reset", async (HttpRequest request, DemoReset reset, IConfiguration configuration, CancellationToken cancellationToken) =>
             {
-                var expected = configuration[DemoResetGate.KeyName];
-                
-                if (!DemoResetGate.IsConfigured(expected))
+                if (!AllowsReset(request, configuration, out var denied))
                 {
-                    return Results.NotFound();
-                }
-
-                var given = request.Headers[DemoResetGate.HeaderName].ToString();
-                
-                if (!DemoResetGate.Allows(expected, given))
-                {
-                    return Results.Unauthorized();
+                    return denied;
                 }
 
                 return Results.Ok(await reset.ClearAsync(cancellationToken));
@@ -173,6 +165,28 @@ public static class GatewayHost
         }
 
         return app;
+    }
+
+    private static bool AllowsReset(HttpRequest request, IConfiguration configuration, out IResult denied)
+    {
+        var expected = configuration[DemoResetGate.KeyName];
+
+        if (!DemoResetGate.IsConfigured(expected))
+        {
+            denied = Results.NotFound();
+            return false;
+        }
+
+        var given = request.Headers[DemoResetGate.HeaderName].ToString();
+
+        if (!DemoResetGate.Allows(expected, given))
+        {
+            denied = Results.Unauthorized();
+            return false;
+        }
+
+        denied = Results.Empty;
+        return true;
     }
 }
 
