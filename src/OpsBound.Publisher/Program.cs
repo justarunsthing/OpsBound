@@ -36,10 +36,6 @@ if (request is PublisherRequest.Ready ready)
         Console.Error.WriteLine(exception.Error.Reason);
         return 1;
     }
-    finally
-    {
-        await publisher.DisposeAsync();
-    }
 }
 
 builder.Services.AddHostedService<PublisherWorker>();

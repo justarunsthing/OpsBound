@@ -11,6 +11,8 @@ public sealed class KafkaEventPublisher(
 {
     private readonly IProducer<string, string> _producer = new ProducerBuilder<string, string>(ToProducerConfig(options)).Build();
 
+    private int _disposed;
+
     public async Task PublishAsync(PublisherCommand command, CancellationToken cancellationToken = default)
     {
         var events = PublisherMessages.Create(command, BritishTime.Now(time), () => Guid.NewGuid().ToString("n"));
@@ -35,6 +37,11 @@ public sealed class KafkaEventPublisher(
 
     public ValueTask DisposeAsync()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return ValueTask.CompletedTask;
+        }
+
         _producer.Flush(TimeSpan.FromSeconds(10));
         _producer.Dispose();
 
