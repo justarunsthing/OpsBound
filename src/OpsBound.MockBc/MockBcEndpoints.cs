@@ -4,10 +4,13 @@ namespace OpsBound.MockBc;
 
 public static class MockBcEndpoints
 {
-    public static WebApplication MapMockBc(this WebApplication app)
+    public static WebApplication MapMockBc(this WebApplication app, bool includeServiceRoot = true)
     {
-        app.MapGet("/", () => Results.Ok(new { service = "OpsBound.MockBc", companyId = MockBcSeed.CompanyId }))
-            .ExcludeFromDescription();
+        if (includeServiceRoot)
+        {
+            app.MapGet("/", () => Results.Ok(new { service = "OpsBound.MockBc", companyId = MockBcSeed.CompanyId }))
+                .ExcludeFromDescription();
+        }
 
         var company = app.MapGroup("/api/v2.0/companies/{companyId}")
             .AddEndpointFilter(async (invocation, next) =>

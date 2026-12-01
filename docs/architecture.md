@@ -8,8 +8,8 @@ Local broker is Redpanda in Docker Compose. Hosted environments use Azure Event 
 
 | Component | Responsibility |
 | --- | --- |
-| OpsBound.Web | Blazor Interactive Server ops console |
-| OpsBound.Gateway | Chat, tool dispatch, approvals, audit APIs |
+| OpsBound.Web | The process to run. Blazor console, ops API, mock shop routes, Projector, and Command Reader |
+| OpsBound.Gateway | Ops routes mapped by the console. Still runnable alone |
 | OpsBound.Agent | Prompt and tool loop. Mutating tools stop at approval |
 | OpsBound.Rag | Chunk, embed, and retrieve policy docs with citations |
 | OpsBound.MockBc | OData-shaped customers, invoices, items, stock, orders |
@@ -27,7 +27,7 @@ Diagrams: [system layers and workflows](diagrams/system-architecture.md), [Postg
 
 ## Project references
 
-A class library compiles to a DLL. Gateway, MockBc, Web, Publisher, Projector, and CommandReader are the hosts you can start with `dotnet run`. An arrow below is a compile-time project reference. Web references Contracts for the console telemetry helper. Rag references Contracts and Persistence. MockBc references Contracts for the UTC clock and the British date format. Tests reference Contracts, MockBc, Rag, and Agent.
+A class library compiles to a DLL. The console is the process to run for a hosted site: it serves the Blazor pages, the ops API, and the mock Business Central routes, and it hosts the Projector and Command Reader. Gateway, MockBc, Publisher, Projector, and CommandReader still start with `dotnet run` when you want that process alone. An arrow below is a compile-time project reference. Web references Gateway, MockBc, Projector, and CommandReader. Rag references Contracts and Persistence. MockBc references Contracts for the UTC clock and the British date format. Tests reference Contracts, MockBc, Rag, and Agent.
 
 ```mermaid
 flowchart LR
@@ -46,6 +46,10 @@ flowchart LR
     Web
   end
   Web --> Contracts
+  Web --> Gateway
+  Web --> MockBc
+  Web --> Projector
+  Web --> CommandReader
   Gateway --> Contracts
   Gateway --> Persistence
   Projector --> Contracts
@@ -71,7 +75,7 @@ flowchart LR
 | Project | Kind | What it does today |
 | --- | --- | --- |
 | Contracts | Library | Shared topic names, the event envelope, `KafkaOptions`, and the British date format. Timestamps are UTC. Publisher and Projector bind the same `Kafka` section. |
-| Persistence | Library | EF Core model, the migrations, and `AddOpsBoundPersistence`. Gateway, Projector, and CommandReader open this database. |
+| Persistence | Library | EF Core model, the migrations, and `AddOpsBoundPersistence`. The console opens this database. Gateway, Projector, and CommandReader do too when started alone. |
 | Agent | Library | Allow-list of eight tools. The five read tools call Mock Business Central, projected stock, and policy search. A draft writes one Pending approval. `POST /chat` is run by `ChatSession` and the mock model. Approving that row publishes one command. Rejecting it does not. |
 | Rag | Library | Splits a policy on its headings, turns each chunk into 1536 numbers, and stores the chunk and vector. Search returns the nearest file name and snippet. |
 | Gateway | Web host | Migrates the database on startup and serves `/health`. `POST /chat` asks the mock model, which searches policies and can leave a pending draft. `GET /approvals` lists those rows. `POST /approvals/{id}` records Approved or Rejected. Approved publishes one record to `ops.agent.commands.v1`. `GET /exceptions` lists open exception rows. `GET /audit` lists audit rows in time order. In Development it also ingests policies at `POST /dev/policies/ingest` and searches them at `GET /dev/policies/search`. |
@@ -79,7 +83,7 @@ flowchart LR
 | CommandReader | Worker | Consumes `ops.agent.commands.v1` in group `opsbound-commands`. Records each command id once and writes audit kind `command.applied`. Does not send mail, post an order, or change stock. |
 | Publisher | Worker | Writes `seed`, `burst-pos`, and `adjust-stock` to `retail.pos.v1` and `retail.inventory.v1`. With no command it stays idle. |
 | MockBc | Web host | In-memory Business Central-shaped API for company `opsbound`. No database. An invoice is overdue on the UTC date. |
-| Web | Blazor host | Interactive Server console on port 5087. Chat, approvals, exceptions, audit, and ops status call Gateway over HTTP. The process acts as role `Operator` for `manager`. Exceptions can publish a POS burst and draft a reorder that stays pending. |
+| Web | Blazor host | Interactive Server console on port 5087. The same process serves the ops API and `/api/v2.0` mock Business Central routes, and it runs the Projector and Command Reader. With `Gateway:BaseUrl` and `MockBc:BaseUrl` empty, those HTTP calls stay on this process. The process acts as role `Operator` for `manager`. Exceptions can publish a POS burst and draft a reorder that stays pending. |
 | Tests | Test project | Contract tests, MockBc endpoint tests, Publisher message tests, and stock projection tests. |
 
 ## Topics
@@ -90,7 +94,7 @@ flowchart LR
 | `retail.inventory.v1` | Publisher | Projector | `sku` |
 | `ops.exceptions.v1` | Projector | nobody yet | `exceptionId` |
 | `ops.agent.commands.v1` | Gateway, after an approval | CommandReader | `commandId` |
-| `ops.dlq.v1` | Projector | nobody yet; visible in Redpanda Console | original key |
+| `ops.dlq.v1` | Projector and Command Reader | nobody yet; visible in Redpanda Console | original key |
 
 `orderId` is a field on the sale payload. The Publisher does not use it as the Kafka key. Gateway is the later reader of `ops.exceptions.v1`. Gateway writes `ops.agent.commands.v1` when a person approves a proposal. The Command Reader records that command. A rejection writes an audit row and does not publish.
 

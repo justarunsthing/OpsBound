@@ -16,7 +16,7 @@ Azure AI Search earns its place for a large corpus, a managed semantic ranker, o
 
 ## Blazor Interactive Server
 
-The console keeps a circuit on the server that rendered the page. One local process is enough. More than one web instance needs affinity, so a later request reaches the server that holds that circuit. The browser does not talk to Kafka or Postgres. It calls Gateway over HTTP.
+The console keeps a circuit on the server that rendered the page. One process serves the pages and the ops API. More than one web instance needs affinity, so a later request reaches the server that holds that circuit. The browser does not talk to Kafka or Postgres. The pages call the ops API on this same process.
 
 ## Tear down Event Hubs
 

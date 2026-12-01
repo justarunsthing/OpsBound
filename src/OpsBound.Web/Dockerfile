@@ -6,6 +6,8 @@ RUN dotnet publish src/OpsBound.Web/OpsBound.Web.csproj -c Release -o /app /p:Us
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app .
+COPY docs/policies /policies
+COPY docs/policies ./docs/policies
 ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "OpsBound.Web.dll"]

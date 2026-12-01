@@ -1,41 +1,78 @@
+extern alias CommandReader;
+extern alias Gateway;
+extern alias MockBc;
+extern alias Projector;
+
 using System.Globalization;
+using Microsoft.EntityFrameworkCore;
+using OpsBound.Agent;
 using OpsBound.Contracts;
+using CommandReader::OpsBound.CommandReader;
+using OpsBound.Contracts.Time;
+using Gateway::OpsBound.Gateway;
+using MockBc::OpsBound.MockBc;
+using OpsBound.Persistence;
+using Projector::OpsBound.Projector;
+using OpsBound.Web;
 using OpsBound.Web.Components;
 using OpsBound.Web.Gateway;
 
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.GetCultureInfo("en-GB");
 CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("en-GB");
+BritishTime.ApplyCulture();
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddOpsBoundTelemetry("OpsBound.Web");
+builder.AddOpsBoundGateway();
+builder.Services.AddSingleton(ProjectorOptions.Bind(builder.Configuration));
+builder.Services.AddSingleton(CommandReaderOptions.Bind(builder.Configuration));
+builder.Services.AddSingleton<InventoryApplyService>();
+builder.Services.AddSingleton<ProjectorEvents>();
+builder.Services.AddSingleton<CommandApplyService>();
+builder.Services.AddSingleton<CommandReaderBus>();
+builder.Services.AddHostedService<ProjectorWorker>();
+builder.Services.AddHostedService<CommandReaderWorker>();
 
-// Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
-builder.Services.AddHttpClient<GatewayClient>(client =>
+builder.Services.AddHttpClient<GatewayClient>((sp, client) =>
 {
-    var baseUrl = builder.Configuration["Gateway:BaseUrl"];
-    client.BaseAddress = new Uri(string.IsNullOrWhiteSpace(baseUrl) ? "http://localhost:5092/" : baseUrl);
+    var baseUrl = sp.GetRequiredService<IConfiguration>()["Gateway:BaseUrl"];
+    client.BaseAddress = string.IsNullOrWhiteSpace(baseUrl) ? SelfUri.For(sp) : new Uri(baseUrl);
 });
+
+if (string.IsNullOrWhiteSpace(builder.Configuration["MockBc:BaseUrl"]))
+{
+    builder.Services.AddHttpClient<IInvoiceSource, MockBcClient>((sp, client) =>
+    {
+        client.BaseAddress = SelfUri.For(sp);
+    });
+}
+
 builder.Services.AddSingleton(new ConsoleOperator(
     builder.Configuration["Ops:DecidedBy"],
     builder.Configuration["Ops:Role"]));
-builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<OpsBoundDbContext>();
+    await db.Database.MigrateAsync();
+}
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
+
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
-
 app.UseAntiforgery();
 
+app.MapOpsApi(includeProbes: false);
+app.MapMockBc(includeServiceRoot: false);
 app.MapHealthChecks("/health");
 app.MapGet("/alive", () => Results.Ok(new { status = "alive" }));
 app.MapStaticAssets();

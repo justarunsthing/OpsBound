@@ -109,6 +109,6 @@ public sealed class GatewayClient(HttpClient http)
 }
 
 public sealed class GatewayUnavailableException(Exception inner)
-    : Exception("Gateway is not running at http://localhost:5092.", inner);
+    : Exception("The ops API did not respond.", inner);
 
 public sealed class GatewayRejectedException(string message) : Exception(message);

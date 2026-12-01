@@ -5,10 +5,15 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <UserSecretsId>a7c3e4f1-2b58-4d6e-9a10-8f0c6b2d4e71</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\OpsBound.CommandReader\OpsBound.CommandReader.csproj" Aliases="CommandReader" />
     <ProjectReference Include="..\OpsBound.Contracts\OpsBound.Contracts.csproj" />
+    <ProjectReference Include="..\OpsBound.Gateway\OpsBound.Gateway.csproj" Aliases="Gateway" />
+    <ProjectReference Include="..\OpsBound.MockBc\OpsBound.MockBc.csproj" Aliases="MockBc" />
+    <ProjectReference Include="..\OpsBound.Projector\OpsBound.Projector.csproj" Aliases="Projector" />
   </ItemGroup>
 
 </Project>
