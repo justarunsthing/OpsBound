@@ -18,7 +18,7 @@
             <NavLink href="audit">Audit</NavLink>
         </nav>
         <div class="rail-reset">
-            <button type="button" class="reset-button" @onclick="OpenReset">Reset the demo</button>
+            <button type="button" class="reset-button" @onclick="OpenReset">Reset</button>
         </div>
     </aside>
     <main class="page">
@@ -26,7 +26,6 @@
     </main>
     <footer class="site-footer">
         <div class="footer-mark">
-            <img src="brand/ap-mark.png" alt="" />
             <div>
                 <strong>Built by AP</strong>
                 <span>©2026 Arun Pun. All rights reserved.</span>
@@ -45,7 +44,7 @@
 {
     <div class="modal-backdrop">
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reset-title">
-            <h2 id="reset-title">Reset the demo</h2>
+            <h2 id="reset-title">Reset</h2>
             <p>This resets the demo. Chat, approvals, exceptions, audit, and stock are cleared. The four policies are loaded again, and stock returns to SKU-100 at 22 and SKU-200 at 80.</p>
             @if (_resetError is not null)
             {
