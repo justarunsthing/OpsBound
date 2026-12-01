@@ -59,6 +59,7 @@ code {
 .shell {
     display: grid;
     grid-template-columns: 15.5rem 1fr;
+    grid-template-rows: 1fr auto;
     min-height: 100vh;
 }
 
@@ -109,22 +110,26 @@ code {
     margin-top: auto;
 }
 
-.rail-reset-button {
-    width: 100%;
-    text-align: left;
-    color: #d5dee7;
-    background: transparent;
-    border-color: #31404d;
+.reset-button {
+    background: #be123c;
+    border-color: #9f1239;
+    color: #ffffff;
+    font-weight: 600;
+    padding: 0.7rem 1.15rem;
 }
 
-.rail-reset-button:hover {
-    background: #1d2833;
+.reset-button:hover {
+    background: #9f1239;
     color: #ffffff;
 }
 
+.rail-reset .reset-button {
+    width: 100%;
+}
+
 .page {
-    padding: 2rem 2.25rem 3rem;
-    max-width: 58rem;
+    padding: 1.75rem 2.25rem 2rem;
+    max-width: 76rem;
 }
 
 .modal-backdrop {
@@ -167,8 +172,141 @@ code {
 
 .lede {
     color: var(--muted);
-    max-width: 40rem;
+    max-width: 46rem;
     margin-bottom: 1.25rem;
+}
+
+.home-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1.25rem;
+    margin-bottom: 0.85rem;
+}
+
+.credit {
+    margin: 0.35rem 0 0;
+    color: var(--muted);
+    max-width: 36rem;
+}
+
+.home-lede {
+    max-width: none;
+}
+
+.story,
+.steps {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.9rem;
+}
+
+.story {
+    margin-bottom: 0.9rem;
+}
+
+.story p + p,
+.steps p {
+    margin-top: 0.7rem;
+}
+
+.walk-head {
+    margin: 0.35rem 0 0.85rem;
+}
+
+.walk-head p {
+    color: var(--muted);
+    max-width: 48rem;
+    margin-bottom: 0;
+}
+
+.steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.steps li {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 1rem 1.05rem 0.35rem;
+    box-shadow: var(--shadow);
+}
+
+.steps span {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--accent);
+}
+
+.steps strong {
+    display: block;
+    margin-top: 0.3rem;
+}
+
+.stand-in {
+    margin: 0.95rem 0 0;
+    color: var(--muted);
+}
+
+.site-footer {
+    grid-column: 1 / -1;
+    background: #000000;
+    color: #ffffff;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 0.9rem 1.5rem;
+    min-height: 5.75rem;
+}
+
+.footer-mark {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.footer-mark img {
+    width: 3rem;
+    height: 3rem;
+    object-fit: cover;
+}
+
+.footer-mark strong {
+    display: block;
+    font-size: 0.95rem;
+}
+
+.footer-mark span {
+    display: block;
+    color: #b8b8b8;
+    font-size: 0.78rem;
+}
+
+.footer-wordmark {
+    height: 2.15rem;
+    width: auto;
+    justify-self: center;
+}
+
+.footer-github {
+    justify-self: end;
+    color: #ffffff;
+    line-height: 0;
+}
+
+.footer-github svg {
+    width: 1.85rem;
+    height: 1.85rem;
+}
+
+.footer-github:hover {
+    color: #5eead4;
 }
 
 .grid {
@@ -431,12 +569,30 @@ tr:last-child td {
         flex-wrap: wrap;
     }
 
-    .grid {
+    .grid,
+    .story,
+    .steps {
         grid-template-columns: 1fr;
+    }
+
+    .home-head,
+    .site-footer {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .footer-wordmark,
+    .footer-github {
+        justify-self: start;
     }
 
     .page {
         padding: 1.25rem;
+    }
+
+    .rail-reset {
+        margin-top: 0;
     }
 }
 

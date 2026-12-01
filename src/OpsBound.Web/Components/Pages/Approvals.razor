@@ -83,7 +83,7 @@ else
         {
             await Gateway.DecideAsync(id, status, Operator.Name, CancellationToken.None);
             notice = status == "Approved"
-                ? "Approved. One command was published. Nothing reads that topic yet."
+                ? "Approved. One command was published. The command reader records it once."
                 : "Rejected. Nothing was published.";
             await LoadAsync();
         }

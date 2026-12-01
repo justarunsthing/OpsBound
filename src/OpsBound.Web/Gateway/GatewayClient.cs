@@ -49,11 +49,6 @@ public sealed class GatewayClient(HttpClient http)
         return ReadAsync<BurstResult>(http.PostAsync("api/demo/burst", content: null, cancellationToken), cancellationToken);
     }
 
-    public Task<OpsStatusResult> OpsStatusAsync(CancellationToken cancellationToken)
-    {
-        return ReadAsync<OpsStatusResult>(http.GetAsync("api/ops/status", cancellationToken), cancellationToken);
-    }
-
     public Task<ReorderResult> ProposeReorderAsync(CancellationToken cancellationToken)
     {
         return ReadAsync<ReorderResult>(http.PostAsync("api/demo/reorder", content: null, cancellationToken), cancellationToken);

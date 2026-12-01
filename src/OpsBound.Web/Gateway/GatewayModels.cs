@@ -80,26 +80,6 @@ public sealed class ReorderResult
     public string Type { get; set; } = "";
 }
 
-public sealed class TopicLagItem
-{
-    public string GroupId { get; set; } = "";
-
-    public string Topic { get; set; } = "";
-
-    public int Partition { get; set; }
-
-    public long Lag { get; set; }
-}
-
-public sealed class OpsStatusResult
-{
-    public List<TopicLagItem> Groups { get; set; } = [];
-
-    public long DlqRecords { get; set; }
-
-    public string? Error { get; set; }
-}
-
 public sealed class GatewayError
 {
     public string? Error { get; set; }

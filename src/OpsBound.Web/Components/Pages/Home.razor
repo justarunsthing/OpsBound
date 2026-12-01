@@ -1,32 +1,61 @@
 ﻿@page "/"
+@inject ResetDialog Dialog
 
 <PageTitle>OpsBound</PageTitle>
 
-<h1>OpsBound</h1>
-<p class="lede">This process serves the pages, the ops API, and both consumers. Chat cites a policy and can leave a draft waiting. A person decides it here. Decisions are stored as <code>@Operator.Name</code>.</p>
+<header class="home-head">
+    <div>
+        <h1>OpsBound</h1>
+        <p class="credit">Built by Arun Pun, tailored for the senior software engineer role at Dynavics.</p>
+    </div>
+    <button type="button" class="reset-button" @onclick="Dialog.Open">Reset the demo</button>
+</header>
 
-<div class="grid">
-    <a class="tile" href="chat">
-        <strong>Chat</strong>
-        <span>One scripted question. Ingest the policies first, or the citation is empty.</span>
-    </a>
-    <a class="tile" href="approvals">
-        <strong>Approvals</strong>
-        <span>A draft stays here until it is approved or rejected.</span>
-    </a>
-    <a class="tile" href="exceptions">
-        <strong>Exceptions</strong>
-        <span>Open low-stock rows. Empty until a count crosses below 10.</span>
-    </a>
-    <a class="tile" href="audit">
-        <strong>Audit</strong>
-        <span>The citation and the decision, oldest first.</span>
-    </a>
-    <a class="tile" href="ops">
-        <strong>Ops</strong>
-        <span>Consumer lag and the dead-letter count. Best effort, from the broker.</span>
-    </a>
+<p class="lede home-lede">A shop-operations console. A question about an overdue invoice, or a sale that drops the stock, does not become an email or a purchase order by itself.</p>
+
+<div class="story">
+    <section class="panel">
+        <h2>The problem</h2>
+        <p>A person asks about the overdue Harbour Market invoice. Someone else rings up a sale that takes a shelf count from a safe level to below 10. Either one can turn into a message sent, or an order placed, before anyone has agreed.</p>
+        <p>The answer has to cite the written policy. A person has to decide. Until then, nothing is sent and nothing is ordered.</p>
+    </section>
+    <section class="panel">
+        <h2>How it is solved</h2>
+        <p>One process serves the pages, the ops API, and both workers. On the question path, chat searches four policy files, cites the files it used, and leaves one draft waiting. Approve writes one command to Kafka. The command reader records that command once. Reject writes an audit row and publishes nothing.</p>
+        <p>On the stock path, a sale is an event. The projector applies it once to a stock count. An exception appears only when the count crosses from 10 or more to below 10. A reorder drafted from that row also waits for approval. It does not post an order and it does not change the count.</p>
+    </section>
 </div>
+
+<section class="walk">
+    <div class="walk-head">
+        <h2>Walk through it</h2>
+        <p>Use Reset before the first step. It clears chat, approvals, exceptions, audit, and stock, then loads the four policies and sets <code>SKU-100</code> to 22 and <code>SKU-200</code> to 80 at <code>STORE-01</code>.</p>
+    </div>
+    <ol class="steps">
+        <li>
+            <span>1 · Reset</span>
+            <strong>Start from a ready slate</strong>
+            <p>Confirm in the dialog. Policies are loaded, so a citation can name a file. Stock is the count the burst subtracts from. Decisions on this console are stored as <code>@Operator.Name</code>.</p>
+        </li>
+        <li>
+            <span>2 · Chat</span>
+            <strong>Cite a policy and leave a draft</strong>
+            <p>Open Chat. Use the Harbour Market question, then Send. The reply names the policy files and customer <code>CUST-1001</code>, invoice <code>INV-2001</code>. The email is not sent. Any other sentence gets a short reply and no draft.</p>
+        </li>
+        <li>
+            <span>3 · Approvals, then Audit</span>
+            <strong>A person decides, then the command is recorded</strong>
+            <p>Approve publishes one command. The command reader records it once and does not send the email or change stock. Reject publishes nothing. Audit shows the citation, the decision, and <code>command.applied</code>, oldest first.</p>
+        </li>
+        <li>
+            <span>4 · Exceptions</span>
+            <strong>One exception on the crossing, then a reorder that waits</strong>
+            <p>Run a POS burst. Two sales of 20 for <code>SKU-100</code> at <code>STORE-01</code>. The count crosses from 22 to 2, so one low-stock row appears. The second sale is already below 10, so it does not add another row. Propose a reorder drafts enough units to return the count to 10. That draft stays pending until someone approves it.</p>
+        </li>
+    </ol>
+</section>
+
+<p class="stand-in">Shop records are a mock Business Central API, not a tenant. The chat model is a script for the Harbour Market invoice, and the policy vectors are built from the words in each chunk. Postgres, the Kafka log, the approval, and the audit trail are the real path.</p>
 
 @code {
     [Inject]

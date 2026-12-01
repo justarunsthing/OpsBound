@@ -21,7 +21,6 @@ public static class GatewayHost
         builder.Services.AddSingleton<DemoBurstPublisher>();
         builder.Services.AddScoped<DemoReset>();
         builder.Services.AddScoped<DemoSetup>();
-        builder.Services.AddSingleton<OpsStatusReader>();
         builder.Services.AddHealthChecks()
             .AddDbContextCheck<OpsBoundDbContext>();
     }
@@ -37,9 +36,6 @@ public static class GatewayHost
 
         var api = app.MapGroup(prefix);
         api.DisableAntiforgery();
-
-        api.MapGet("/ops/status", async (OpsStatusReader status, CancellationToken cancellationToken) =>
-            Results.Ok(await status.ReadAsync(cancellationToken)));
 
         api.MapPost("/chat", async (ChatMessageRequest request, ChatSession chat, CancellationToken cancellationToken) =>
         {
