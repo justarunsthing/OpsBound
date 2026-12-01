@@ -25,7 +25,7 @@ public static class GatewayHost
             .AddDbContextCheck<OpsBoundDbContext>();
     }
 
-    public static WebApplication MapOpsApi(this WebApplication app, bool includeProbes = true)
+    public static WebApplication MapOpsApi(this WebApplication app, bool includeProbes = true, string prefix = "")
     {
         if (includeProbes)
         {
@@ -34,10 +34,13 @@ public static class GatewayHost
             app.MapGet("/alive", () => Results.Ok(new { status = "alive" }));
         }
 
-        app.MapGet("/ops/status", async (OpsStatusReader status, CancellationToken cancellationToken) =>
+        var api = app.MapGroup(prefix);
+        api.DisableAntiforgery();
+
+        api.MapGet("/ops/status", async (OpsStatusReader status, CancellationToken cancellationToken) =>
             Results.Ok(await status.ReadAsync(cancellationToken)));
 
-        app.MapPost("/chat", async (ChatMessageRequest request, ChatSession chat, CancellationToken cancellationToken) =>
+        api.MapPost("/chat", async (ChatMessageRequest request, ChatSession chat, CancellationToken cancellationToken) =>
         {
             if (string.IsNullOrWhiteSpace(request.Message))
             {
@@ -49,16 +52,16 @@ public static class GatewayHost
             return Results.Ok(reply);
         });
 
-        app.MapGet("/approvals", async (ApprovalDecider approvals, CancellationToken cancellationToken) =>
+        api.MapGet("/approvals", async (ApprovalDecider approvals, CancellationToken cancellationToken) =>
             Results.Ok(await approvals.ListPendingAsync(cancellationToken)));
 
-        app.MapGet("/exceptions", async (OpsLists lists, int? take, CancellationToken cancellationToken) =>
+        api.MapGet("/exceptions", async (OpsLists lists, int? take, CancellationToken cancellationToken) =>
             Results.Ok(await lists.ListOpenExceptionsAsync(take, cancellationToken)));
 
-        app.MapGet("/audit", async (OpsLists lists, int? take, CancellationToken cancellationToken) =>
+        api.MapGet("/audit", async (OpsLists lists, int? take, CancellationToken cancellationToken) =>
             Results.Ok(await lists.ListAuditAsync(take, cancellationToken)));
 
-        app.MapPost("/demo/burst", async (DemoBurstPublisher burst, CancellationToken cancellationToken) =>
+        api.MapPost("/demo/burst", async (DemoBurstPublisher burst, CancellationToken cancellationToken) =>
         {
             try
             {
@@ -80,7 +83,7 @@ public static class GatewayHost
             }
         });
 
-        app.MapPost("/demo/reorder", async (ReorderProposal reorder, CancellationToken cancellationToken) =>
+        api.MapPost("/demo/reorder", async (ReorderProposal reorder, CancellationToken cancellationToken) =>
         {
             try
             {
@@ -94,7 +97,7 @@ public static class GatewayHost
             }
         });
 
-        app.MapPost("/approvals/{id:guid}", async (
+        api.MapPost("/approvals/{id:guid}", async (
             Guid id,
             ApprovalDecisionRequest? request,
             ApprovalDecider approvals,
@@ -154,7 +157,7 @@ public static class GatewayHost
                 }
 
                 return Results.Ok(await reset.ClearAsync(cancellationToken));
-            });
+            }).DisableAntiforgery();
 
             app.MapGet("/dev/policies/search", async (PolicyIndex index, string? q, int? take, CancellationToken cancellationToken) =>
             {

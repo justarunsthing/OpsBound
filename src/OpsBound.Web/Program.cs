@@ -71,7 +71,7 @@ app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages:
 app.UseHttpsRedirection();
 app.UseAntiforgery();
 
-app.MapOpsApi(includeProbes: false);
+app.MapOpsApi(includeProbes: false, prefix: "/api");
 app.MapMockBc(includeServiceRoot: false);
 app.MapHealthChecks("/health");
 app.MapGet("/alive", () => Results.Ok(new { status = "alive" }));

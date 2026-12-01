@@ -19,44 +19,44 @@ public sealed class GatewayClient(HttpClient http)
 
     public Task<ChatResult> ChatAsync(string message, CancellationToken cancellationToken)
     {
-        return ReadAsync<ChatResult>(http.PostAsJsonAsync("chat", new { message }, Json, cancellationToken), cancellationToken);
+        return ReadAsync<ChatResult>(http.PostAsJsonAsync("api/chat", new { message }, Json, cancellationToken), cancellationToken);
     }
 
     public Task<List<ApprovalItem>> ApprovalsAsync(CancellationToken cancellationToken)
     {
-        return ReadAsync<List<ApprovalItem>>(http.GetAsync("approvals", cancellationToken), cancellationToken);
+        return ReadAsync<List<ApprovalItem>>(http.GetAsync("api/approvals", cancellationToken), cancellationToken);
     }
 
     public Task<ApprovalItem> DecideAsync(Guid id, string status, string decidedBy, CancellationToken cancellationToken)
     {
         return ReadAsync<ApprovalItem>(
-            http.PostAsJsonAsync($"approvals/{id}", new { status, decidedBy }, Json, cancellationToken),
+            http.PostAsJsonAsync($"api/approvals/{id}", new { status, decidedBy }, Json, cancellationToken),
             cancellationToken);
     }
 
     public Task<List<ExceptionItem>> ExceptionsAsync(CancellationToken cancellationToken)
     {
-        return ReadAsync<List<ExceptionItem>>(http.GetAsync("exceptions", cancellationToken), cancellationToken);
+        return ReadAsync<List<ExceptionItem>>(http.GetAsync("api/exceptions", cancellationToken), cancellationToken);
     }
 
     public Task<List<AuditItem>> AuditAsync(CancellationToken cancellationToken)
     {
-        return ReadAsync<List<AuditItem>>(http.GetAsync("audit", cancellationToken), cancellationToken);
+        return ReadAsync<List<AuditItem>>(http.GetAsync("api/audit", cancellationToken), cancellationToken);
     }
 
     public Task<BurstResult> BurstAsync(CancellationToken cancellationToken)
     {
-        return ReadAsync<BurstResult>(http.PostAsync("demo/burst", content: null, cancellationToken), cancellationToken);
+        return ReadAsync<BurstResult>(http.PostAsync("api/demo/burst", content: null, cancellationToken), cancellationToken);
     }
 
     public Task<OpsStatusResult> OpsStatusAsync(CancellationToken cancellationToken)
     {
-        return ReadAsync<OpsStatusResult>(http.GetAsync("ops/status", cancellationToken), cancellationToken);
+        return ReadAsync<OpsStatusResult>(http.GetAsync("api/ops/status", cancellationToken), cancellationToken);
     }
 
     public Task<ReorderResult> ProposeReorderAsync(CancellationToken cancellationToken)
     {
-        return ReadAsync<ReorderResult>(http.PostAsync("demo/reorder", content: null, cancellationToken), cancellationToken);
+        return ReadAsync<ReorderResult>(http.PostAsync("api/demo/reorder", content: null, cancellationToken), cancellationToken);
     }
 
     private static async Task<T> ReadAsync<T>(Task<HttpResponseMessage> request, CancellationToken cancellationToken)

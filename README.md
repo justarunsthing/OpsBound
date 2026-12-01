@@ -108,16 +108,16 @@ Invoke-RestMethod "http://localhost:5087/dev/policies/search?q=which customer is
 `POST /chat` uses a mock model. It answers one question: draft a chase for the overdue Harbour Market invoice. The model searches the policies, cites the matching file, and writes one Pending approval. It does not send the email. Ingest the policies first, or the citation will be empty.
 
 ```powershell
-Invoke-RestMethod -Method Post http://localhost:5087/chat -ContentType "application/json" -Body '{"message":"Draft a chase email for the overdue Harbour Market invoice"}'
+Invoke-RestMethod -Method Post http://localhost:5087/api/chat -ContentType "application/json" -Body '{"message":"Draft a chase email for the overdue Harbour Market invoice"}'
 ```
 
 `GET /approvals` lists pending drafts. `POST /approvals/{id}` records the decision. `Approved` publishes one `ops.agent.command` record. `Rejected` writes an audit row and publishes nothing. Redpanda must be up for an approval to publish. The Command Reader in the same process records that command. `GET /exceptions` lists open exception rows, newest first. On the Exceptions page, **Run a POS burst** publishes two sales of 20 for `SKU-100` at `STORE-01`. **Propose a reorder** drafts enough units to bring that count back to 10, and only after stock has gone below 10. The draft stays pending until it is approved. `GET /audit` lists audit rows from oldest to newest. Optional `take` caps either list. The default is 50 and the cap is 200.
 
 ```powershell
-Invoke-RestMethod http://localhost:5087/approvals
-Invoke-RestMethod http://localhost:5087/exceptions
-Invoke-RestMethod http://localhost:5087/audit
-Invoke-RestMethod -Method Post http://localhost:5087/approvals/APPROVAL-ID -ContentType "application/json" -Body '{"status":"Approved","decidedBy":"manager"}'
+Invoke-RestMethod http://localhost:5087/api/approvals
+Invoke-RestMethod http://localhost:5087/api/exceptions
+Invoke-RestMethod http://localhost:5087/api/audit
+Invoke-RestMethod -Method Post http://localhost:5087/api/approvals/APPROVAL-ID -ContentType "application/json" -Body '{"status":"Approved","decidedBy":"manager"}'
 ```
 
 To browse the tables, register a second server in pgAdmin. Leave any existing PostgreSQL server on port 5432. The OpsBound server is host `localhost`, port `5433`, database `opsbound`, username `opsbound`, password `opsbound`. The tables are under `opsbound` → Schemas → `public`.
