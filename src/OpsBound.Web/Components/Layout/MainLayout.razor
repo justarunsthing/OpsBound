@@ -46,13 +46,24 @@
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reset-title">
             <h2 id="reset-title">Reset</h2>
             <p>This resets the demo. Chat, approvals, exceptions, audit, and stock are cleared. The four policies are loaded again, and stock returns to SKU-100 at 22 and SKU-200 at 80.</p>
+            @if (_resetNotice is not null)
+            {
+                <p class="notice">@_resetNotice</p>
+            }
             @if (_resetError is not null)
             {
                 <p class="alert">@_resetError</p>
             }
             <div class="actions">
-                <button type="button" @onclick="CloseReset" disabled="@_resetBusy">Cancel</button>
-                <button type="button" class="danger" @onclick="ConfirmReset" disabled="@_resetBusy">Reset</button>
+                @if (_resetNotice is not null)
+                {
+                    <button type="button" class="primary" @onclick="FinishReset">Continue</button>
+                }
+                else
+                {
+                    <button type="button" @onclick="CloseReset" disabled="@_resetBusy">Cancel</button>
+                    <button type="button" class="danger" @onclick="ConfirmReset" disabled="@_resetBusy">@(_resetError is null ? "Reset" : "Retry")</button>
+                }
             </div>
         </div>
     </div>
@@ -69,6 +80,7 @@
 @code {
     private bool _resetOpen;
     private bool _resetBusy;
+    private string? _resetNotice;
     private string? _resetError;
 
     protected override void OnInitialized()
@@ -83,6 +95,7 @@
 
     private void OpenReset()
     {
+        _resetNotice = null;
         _resetError = null;
         _resetOpen = true;
         _ = InvokeAsync(StateHasChanged);
@@ -101,6 +114,7 @@
     private async Task ConfirmReset()
     {
         _resetBusy = true;
+        _resetNotice = null;
         _resetError = null;
 
         try
@@ -109,19 +123,41 @@
 
             if (!result.StockReady)
             {
-                _resetError = "Policies are loaded. Stock has not reached 22 and 80 yet. Wait a moment, then start at Chat.";
+                _resetError = "The tables were cleared and the policies were loaded, but stock has not reached SKU-100 at 22 and SKU-200 at 80. Retry the reset.";
                 return;
             }
 
-            Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
+            _resetNotice = "The demo is reset. The four policies are loaded. SKU-100 is 22 and SKU-200 is 80. Continue, then start at Chat.";
         }
-        catch (Exception)
+        catch (Exception exception)
         {
-            _resetError = "The tables were cleared, but the stock seed was not published.";
+            _resetError = $"{WhatWentWrong(exception)} Retry the reset.";
         }
         finally
         {
             _resetBusy = false;
         }
+    }
+
+    private void FinishReset()
+    {
+        Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
+    }
+
+    private static string WhatWentWrong(Exception exception)
+    {
+        var detail = exception.Message.Trim();
+
+        if (detail.Length == 0)
+        {
+            return "The reset did not finish.";
+        }
+
+        if (detail.Length > 280)
+        {
+            detail = detail[..280].TrimEnd() + "…";
+        }
+
+        return detail.EndsWith('.') ? detail : detail + ".";
     }
 }

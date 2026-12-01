@@ -169,7 +169,8 @@ code {
     margin-bottom: 0;
 }
 
-.modal .alert {
+.modal .alert,
+.modal .notice {
     margin-top: 0.85rem;
 }
 
