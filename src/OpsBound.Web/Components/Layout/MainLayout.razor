@@ -62,14 +62,14 @@
                 else
                 {
                     <button type="button" @onclick="CloseReset" disabled="@_resetBusy">Cancel</button>
-                    <button type="button" class="danger" @onclick="ConfirmReset" disabled="@_resetBusy">@(_resetError is null ? "Reset" : "Retry")</button>
+                    <button type="button" class="danger" data-show-overlay="reset-loading" @onclick="ConfirmReset" disabled="@_resetBusy">@(_resetError is null ? "Reset" : "Retry")</button>
                 }
             </div>
         </div>
     </div>
 }
 
-<LoadingOverlay Visible="_resetBusy" />
+<LoadingOverlay Id="reset-loading" Visible="_resetBusy" />
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.
@@ -116,6 +116,8 @@
         _resetBusy = true;
         _resetNotice = null;
         _resetError = null;
+        StateHasChanged();
+        await Task.Delay(1);
 
         try
         {
