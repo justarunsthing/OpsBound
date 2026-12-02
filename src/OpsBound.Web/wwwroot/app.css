@@ -424,6 +424,10 @@ button:disabled {
     place-items: center;
 }
 
+.loading-overlay[hidden] {
+    display: none !important;
+}
+
 .loading-panel {
     display: flex;
     align-items: center;
