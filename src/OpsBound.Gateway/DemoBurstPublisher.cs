@@ -183,6 +183,8 @@ public sealed class DemoBurstPublisher : IDisposable
                 SecurityProtocol = Enum.Parse<SecurityProtocol>(options.SecurityProtocol),
                 ClientId = "opsbound-gateway-burst",
                 Acks = Acks.All,
+                MessageTimeoutMs = 8_000,
+                SocketTimeoutMs = 8_000,
             };
 
             if (!string.IsNullOrWhiteSpace(options.SaslMechanism))

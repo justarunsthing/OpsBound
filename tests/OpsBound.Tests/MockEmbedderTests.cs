@@ -102,14 +102,28 @@ public class MockEmbedderTests
     [Fact]
     public async Task Cancellation_is_not_treated_as_an_azure_failure()
     {
-        var primary = new ScriptedEmbedder(_ => throw new OperationCanceledException());
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        var primary = new ScriptedEmbedder(_ => throw new OperationCanceledException(cts.Token));
         var unused = new ScriptedEmbedder(_ => throw new InvalidOperationException("fallback should not run"));
         var embedder = new FallbackTextEmbedder(primary, unused);
 
-        await Assert.ThrowsAsync<OperationCanceledException>(() => embedder.EmbedAsync("text"));
+        await Assert.ThrowsAsync<OperationCanceledException>(() => embedder.EmbedAsync("text", cts.Token));
         Assert.False(embedder.UsingFallback);
-        Assert.Equal(1, primary.Calls);
         Assert.Equal(0, unused.Calls);
+    }
+
+    [Fact]
+    public async Task Hung_azure_call_uses_the_mock()
+    {
+        var primary = new WaitingEmbedder();
+        var fallback = new MockEmbedder();
+        var embedder = new FallbackTextEmbedder(primary, fallback, TimeSpan.FromMilliseconds(50));
+
+        var vector = await embedder.EmbedAsync("Ledger Street is on credit hold.");
+
+        Assert.True(embedder.UsingFallback);
+        Assert.Equal(await fallback.EmbedAsync("Ledger Street is on credit hold."), vector);
     }
 
     private sealed class ScriptedEmbedder(Func<string, float[]> handler) : ITextEmbedder
@@ -121,6 +135,15 @@ public class MockEmbedderTests
             cancellationToken.ThrowIfCancellationRequested();
             Calls++;
             return Task.FromResult(handler(text));
+        }
+    }
+
+    private sealed class WaitingEmbedder : ITextEmbedder
+    {
+        public async Task<float[]> EmbedAsync(string text, CancellationToken cancellationToken = default)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            throw new InvalidOperationException("The Azure call should have been cancelled.");
         }
     }
 

@@ -121,7 +121,8 @@
 
         try
         {
-            var result = await SiteReset.PrepareAsync(CancellationToken.None);
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+            var result = await SiteReset.PrepareAsync(timeout.Token);
 
             if (!result.StockReady)
             {
