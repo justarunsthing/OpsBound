@@ -36,6 +36,11 @@ public sealed class EmbeddingOptions
     {
         var options = Bind(configuration);
 
-        return options.UseAzure ? new AzureOpenAiEmbedder(options) : new MockEmbedder();
+        if (!options.UseAzure)
+        {
+            return new MockEmbedder();
+        }
+
+        return new FallbackTextEmbedder(new AzureOpenAiEmbedder(options), new MockEmbedder());
     }
 }

@@ -60,8 +60,68 @@ public class MockEmbedderTests
 
         var embedder = EmbeddingOptions.CreateEmbedder(configuration);
 
-        Assert.IsType<AzureOpenAiEmbedder>(embedder);
+        var fallback = Assert.IsType<FallbackTextEmbedder>(embedder);
+        Assert.IsType<AzureOpenAiEmbedder>(fallback.Primary);
+        Assert.IsType<MockEmbedder>(fallback.Fallback);
         Assert.Equal("text-embedding-3-small", EmbeddingOptions.Bind(configuration).Deployment);
+    }
+
+    [Fact]
+    public async Task Azure_failure_uses_the_mock_and_does_not_call_azure_again()
+    {
+        var primary = new ScriptedEmbedder(_ => throw new InvalidOperationException("HTTP 404 (DeploymentNotFound)"));
+        var fallback = new MockEmbedder();
+        var embedder = new FallbackTextEmbedder(primary, fallback);
+
+        var first = await embedder.EmbedAsync("Ledger Street is on credit hold.");
+        var second = await embedder.EmbedAsync("Ledger Street is on credit hold.");
+
+        Assert.True(embedder.UsingFallback);
+        Assert.Equal(1, primary.Calls);
+        Assert.Equal(EmbeddingOptions.Dimensions, first.Length);
+        Assert.Equal(first, second);
+        Assert.Equal(first, await fallback.EmbedAsync("Ledger Street is on credit hold."));
+    }
+
+    [Fact]
+    public async Task Successful_azure_call_is_not_replaced()
+    {
+        var expected = await new MockEmbedder().EmbedAsync("from azure");
+        var primary = new ScriptedEmbedder(_ => expected);
+        var unused = new ScriptedEmbedder(_ => throw new InvalidOperationException("fallback should not run"));
+        var embedder = new FallbackTextEmbedder(primary, unused);
+
+        var vector = await embedder.EmbedAsync("from azure");
+
+        Assert.False(embedder.UsingFallback);
+        Assert.Equal(1, primary.Calls);
+        Assert.Equal(0, unused.Calls);
+        Assert.Equal(expected, vector);
+    }
+
+    [Fact]
+    public async Task Cancellation_is_not_treated_as_an_azure_failure()
+    {
+        var primary = new ScriptedEmbedder(_ => throw new OperationCanceledException());
+        var unused = new ScriptedEmbedder(_ => throw new InvalidOperationException("fallback should not run"));
+        var embedder = new FallbackTextEmbedder(primary, unused);
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => embedder.EmbedAsync("text"));
+        Assert.False(embedder.UsingFallback);
+        Assert.Equal(1, primary.Calls);
+        Assert.Equal(0, unused.Calls);
+    }
+
+    private sealed class ScriptedEmbedder(Func<string, float[]> handler) : ITextEmbedder
+    {
+        public int Calls { get; private set; }
+
+        public Task<float[]> EmbedAsync(string text, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Calls++;
+            return Task.FromResult(handler(text));
+        }
     }
 
     private static float Dot(float[] left, float[] right)
