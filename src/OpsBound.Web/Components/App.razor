@@ -17,9 +17,20 @@
     <Routes @rendermode="InteractiveServer" />
     <ReconnectModal />
     <script>
+        function hideLoadingOverlays() {
+            document.querySelectorAll('.loading-overlay').forEach(function (el) {
+                el.hidden = true;
+            });
+        }
+
         document.addEventListener('click', function (event) {
             var trigger = event.target.closest('[data-show-overlay]');
             if (!trigger) {
+                return;
+            }
+
+            var reconnect = document.getElementById('components-reconnect-modal');
+            if (reconnect && reconnect.open) {
                 return;
             }
 
@@ -28,6 +39,19 @@
                 overlay.hidden = false;
             }
         }, true);
+
+        document.addEventListener('DOMContentLoaded', function () {
+            var reconnect = document.getElementById('components-reconnect-modal');
+            if (!reconnect) {
+                return;
+            }
+
+            reconnect.addEventListener('components-reconnect-state-changed', function (event) {
+                if (event.detail.state === 'show' || event.detail.state === 'failed') {
+                    hideLoadingOverlays();
+                }
+            });
+        });
     </script>
     <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>
