@@ -16,6 +16,19 @@
 <body>
     <Routes @rendermode="InteractiveServer" />
     <ReconnectModal />
+    <script>
+        document.addEventListener('click', function (event) {
+            var trigger = event.target.closest('[data-show-overlay]');
+            if (!trigger) {
+                return;
+            }
+
+            var overlay = document.getElementById(trigger.getAttribute('data-show-overlay'));
+            if (overlay) {
+                overlay.hidden = false;
+            }
+        }, true);
+    </script>
     <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>
 
