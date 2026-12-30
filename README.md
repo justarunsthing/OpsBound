@@ -1,7 +1,5 @@
 # OpsBound
 
-Built by Arun Pun, tailored for the Senior Software Engineer role at Dynavics.
-
 A shop-operations console. A question about an overdue invoice, or a sale that drops the stock, does not become an email or a purchase order by itself. The answer cites the written policy, and a person decides before anything is sent or ordered.
 
 The hosted site is https://justarunsthing-opsbound.onrender.com/.
