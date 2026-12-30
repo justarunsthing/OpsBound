@@ -2,9 +2,9 @@
 
 A shop-operations console. A question about an overdue invoice, or a sale that drops the stock, does not become an email or a purchase order by itself. The answer cites the written policy, and a person decides before anything is sent or ordered.
 
-The hosted site is https://justarunsthing-opsbound.onrender.com/.
+The Render demo is offline because the Redpanda Cloud trial ended. The app still runs locally with Docker Redpanda and Postgres.
 
-Business Central in this repo is a mock OData-shaped API. It is not Business Central, it does not use a Business Central license, and it is not Business Central Copilot. Local Kafka is Redpanda in Docker. The hosted broker is Redpanda Cloud.
+Business Central in this repo is a mock OData-shaped API. It is not Business Central, it does not use a Business Central license, and it is not Business Central Copilot. Local Kafka is Redpanda in Docker.
 
 ## The problem
 
@@ -32,6 +32,26 @@ Open the site and use **Reset the demo** before the first step. Confirm in the d
 4. **Exceptions.** Run a POS burst. Two sales of 20 for `SKU-100` at `STORE-01`. The count crosses from 22 to 2, so one low-stock row appears. The second sale is already below 10, so it does not add another row. Propose a reorder on that row drafts enough units to return the count to 10. That draft stays pending until someone approves it.
 
 `POST /dev/reset` is the clear-only call, for a rehearsal that shows policy ingest and the seed as their own steps. It does not load policies or publish stock. The site button does both. Neither call deletes old Kafka records.
+
+## Recorded walkthrough
+
+These screenshots were captured on 30 December 2026 from the local console, with Docker Redpanda and Postgres.
+
+1. **Reset.** Confirm Reset. The dialog reports that the four policies are loaded, `SKU-100` is 22, and `SKU-200` is 80.
+
+![Reset dialog after the demo is ready](docs/screenshots/reset.png)
+
+2. **Chat.** Use the Harbour Market question, then Send. The reply cites the policy files and leaves a draft for `CUST-1001`, invoice `INV-2001`.
+
+![Chat reply and citations for the Harbour Market question](docs/screenshots/chat-harbour-market.png)
+
+3. **Approvals, then Audit.** Approve the draft. Audit shows `policy.cited`, `approval.approved`, and `command.applied`, oldest first.
+
+![Audit rows for the citation, the approval, and the applied command](docs/screenshots/audit.png)
+
+4. **Exceptions.** Run a POS burst. One low-stock row appears for `SKU-100`. Propose a reorder on that row. The draft stays pending.
+
+![Low-stock exception after the POS burst, with a pending reorder](docs/screenshots/exceptions.png)
 
 ## System design
 
@@ -62,7 +82,7 @@ flowchart TB
 | Agent | Eight allowed tools. Reads do not change anything. Drafts insert one `Pending` approval | `MockChatModel` answers one scripted question while Azure OpenAI chat is being worked on |
 | Rag | One chunk per heading. 1536 numbers per chunk. Search returns the file name and the text | `MockEmbedder` while the Azure key is blank |
 | Mock Business Central | Company `opsbound`: customers, invoices, items, orders. Served by the console at `/api/v2.0` | Fixed seed. No tenant and no licence. The project still starts alone on port 5242 |
-| Persistence | Conversations, messages, tool calls, approvals, audit, projected stock, exceptions, documents, chunks | Local Compose Postgres on port 5433. The hosted site uses Neon |
+| Persistence | Conversations, messages, tool calls, approvals, audit, projected stock, exceptions, documents, chunks | Local Compose Postgres on port 5433 |
 | Contracts | Topic names, the event envelope, UTC timestamps, British date format | Shared by every host |
 | Publisher | Writes POS and inventory events | Does not update stock itself. Stays a one-shot command |
 | Projector | Inside the console. Group `opsbound-inventory`. Applies each event id once. Raises low stock when the count crosses below 10 | Leave the standalone Projector stopped while the console is running |
